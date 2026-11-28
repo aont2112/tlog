@@ -1,7 +1,7 @@
 // ບັນທຶກການສອນເພີ້ມ — service worker
 // ປ່ຽນເລກ VERSION ທຸກຄັ້ງທີ່ອັບເດດເວັບ ເພື່ອໃຫ້ເຄື່ອງໂຫຼດສະບັບໃໝ່
-const VERSION = 'tlog-2026-11-28-bill';
-const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+const VERSION = 'tlog-2026-11-28-bill2';
+const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './qr-lapnet.jpg'];
 const RUNTIME_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com'];
 
 self.addEventListener('install', event => {

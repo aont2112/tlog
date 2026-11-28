@@ -651,15 +651,6 @@
       <textarea id="billPay" style="min-height:56px;" placeholder="ເຊັ່ນ: BCEL One 0101-xx-xx-xxxxx ທອງທິບ ແກ້ວອຸດົມ"></textarea>
     </div>
     <div class="field">
-      <label>ຮູບ QR ໂອນເງິນ (ຖ້າມີ)</label>
-      <div class="qr-row">
-        <img id="billQrThumb" alt="" style="display:none;">
-        <button class="secondary" id="billQrPickBtn" type="button">📷 ເລືອກຮູບ QR</button>
-        <button class="secondary crimson" id="billQrRemoveBtn" type="button" style="display:none;width:auto;padding:10px 14px;">✕</button>
-      </div>
-      <input type="file" id="billQrInput" accept="image/*" style="display:none;">
-    </div>
-    <div class="field">
       <label>ໝາຍເຫດໃນບິນ (ຖ້າມີ)</label>
       <input type="text" id="billNote" placeholder="ເຊັ່ນ: ກະລຸນາຊຳລະພາຍໃນວັນທີ 5">
     </div>
@@ -1408,32 +1399,14 @@ function saveBillProfile(){
   try{ localStorage.setItem('tlog_bill_profile', JSON.stringify(prof)); }
   catch(e){ console.error('save bill profile failed', e); }
 }
-function setBillQr(dataUrl){
-  const prof = loadBillProfile();
-  prof.qr = dataUrl || '';
-  try{ localStorage.setItem('tlog_bill_profile', JSON.stringify(prof)); }
-  catch(e){ alert('ບັນທຶກຮູບ QR ບໍ່ໄດ້ — ຮູບອາດໃຫຍ່ເກີນໄປ'); return; }
-  loadBillQrImage();
-}
+// QR ໂອນເງິນ (LAPNet LAO QR) ຝັງໄວ້ໃນແອັບ — ອອກບິນທຸກໃບຈະມີ QR ນີ້
+const BILL_QR_SRC = 'qr-lapnet.jpg';
 function loadBillQrImage(){
-  const prof = loadBillProfile();
-  const thumb = $('billQrThumb');
-  if(!prof.qr){
-    billQrImg = null;
-    thumb.style.display = 'none';
-    $('billQrRemoveBtn').style.display = 'none';
-    $('billQrPickBtn').textContent = '📷 ເລືອກຮູບ QR';
-    scheduleBillRender();
-    return;
-  }
+  if(billQrImg){ scheduleBillRender(); return; }
   const img = new Image();
   img.onload = () => { billQrImg = img; scheduleBillRender(); };
   img.onerror = () => { billQrImg = null; scheduleBillRender(); };
-  img.src = prof.qr;
-  thumb.src = prof.qr;
-  thumb.style.display = 'block';
-  $('billQrRemoveBtn').style.display = 'block';
-  $('billQrPickBtn').textContent = '📷 ປ່ຽນຮູບ QR';
+  img.src = BILL_QR_SRC;
 }
 
 function billPeriodsFor(placeId){
@@ -1487,29 +1460,6 @@ $('closeBillSheet').onclick = () => $('billOverlay').classList.remove('open');
 });
 ['billTeacher','billPhone','billPay'].forEach(id => $(id).addEventListener('change', saveBillProfile));
 
-$('billQrPickBtn').onclick = () => $('billQrInput').click();
-$('billQrRemoveBtn').onclick = () => { if(confirm('ລຶບຮູບ QR ອອກຈາກບິນບໍ?')) setBillQr(''); };
-$('billQrInput').addEventListener('change', e => {
-  const file = e.target.files[0];
-  e.target.value = '';
-  if(!file) return;
-  const url = URL.createObjectURL(file);
-  const img = new Image();
-  img.onload = () => {
-    const max = 600;
-    const s = Math.min(1, max / Math.max(img.width, img.height));
-    const c = document.createElement('canvas');
-    c.width = Math.round(img.width * s);
-    c.height = Math.round(img.height * s);
-    const cx = c.getContext('2d');
-    cx.fillStyle = '#fff'; cx.fillRect(0,0,c.width,c.height);
-    cx.drawImage(img, 0, 0, c.width, c.height);
-    URL.revokeObjectURL(url);
-    setBillQr(c.toDataURL('image/jpeg', 0.9));
-  };
-  img.onerror = () => { URL.revokeObjectURL(url); alert('ເປີດຮູບນີ້ບໍ່ໄດ້'); };
-  img.src = url;
-});
 
 function scheduleBillRender(){
   if(!$('billOverlay').classList.contains('open')) return;
@@ -1625,14 +1575,13 @@ function drawBill(d){
   y += 4;
 
   // Table header
-  const colNo = P + 14, colDate = P + 80, colType = P + 330, colHours = P + 720, colFee = W - P - 16;
+  const colNo = P + 14, colDate = P + 90, colHours = P + 640, colFee = W - P - 16;
   ctx.fillStyle = '#EAF1F8';
   ctx.fillRect(P, y, W - 2*P, 64);
   ctx.fillStyle = SOFT;
   ctx.font = billFont(700, 25);
   ctx.fillText('#', colNo, y + 42);
   ctx.fillText('ວັນທີ', colDate, y + 42);
-  ctx.fillText('ປະເພດ', colType, y + 42);
   ctx.textAlign = 'right';
   ctx.fillText('ຊົ່ວໂມງ', colHours, y + 42);
   ctx.fillText('ຄ່າຮຽນ (ກີບ)', colFee, y + 42);
@@ -1655,8 +1604,6 @@ function drawBill(d){
       ctx.fillText(String(i+1), colNo, y + 42);
       ctx.fillStyle = NAVY; ctx.font = billFont(400, 28, true);
       ctx.fillText(r.date, colDate, y + 42);
-      ctx.fillStyle = r.group ? ORANGE : NAVY; ctx.font = billFont(500, 27);
-      ctx.fillText(r.group ? 'ກຸ່ມ' : 'ຕົວຕໍ່ຕົວ', colType, y + 42);
       ctx.textAlign = 'right';
       ctx.fillStyle = NAVY; ctx.font = billFont(400, 28, true);
       ctx.fillText(r.hours != null ? fmtNum(r.hours) : '—', colHours, y + 42);
@@ -1709,7 +1656,7 @@ function drawBill(d){
       y += 12;
     }
     if(d.qr){
-      const box = 380;
+      const box = 470;
       const s = Math.min(box / d.qr.width, box / d.qr.height);
       const w = d.qr.width * s, h = d.qr.height * s;
       const x = (W - w) / 2;
@@ -1744,7 +1691,7 @@ function drawBill(d){
   ctx.fillStyle = ORANGE;
   ctx.font = billFont(600, 30);
   ctx.textAlign = 'center';
-  ctx.fillText('ຂອບໃຈທີ່ໄວ້ວາງໃຈ 🙏', W/2, y + 20);
+  ctx.fillText('ຂອບໃຈ 🙏', W/2, y + 20);
   ctx.textAlign = 'left';
   y += 70;
   ctx.fillStyle = NAVY;
