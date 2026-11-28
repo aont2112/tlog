@@ -537,9 +537,16 @@
   <div class="sheet">
     <h3 id="addSheetTitle">ເພີ່ມສະຖານທີ່</h3>
     <div class="field">
-      <label>ຊື່ສະຖານທີ່</label>
-      <input type="text" id="newPlaceName" placeholder="ເຊັ່ນ: ບ້ານແມ່, ຫ້ອງການ...">
+      <label>ຈຳນວນຄົນຮຽນ</label>
+      <div class="day-chips" id="studentCountChips">
+        <button type="button" class="day-chip active" data-count="1">1 ຄົນ</button>
+        <button type="button" class="day-chip" data-count="2">2 ຄົນ</button>
+        <button type="button" class="day-chip" data-count="3">3 ຄົນ</button>
+        <button type="button" class="day-chip" data-count="4">4 ຄົນ</button>
+        <button type="button" class="day-chip" data-count="5">5 ຄົນ</button>
+      </div>
     </div>
+    <div id="studentNameFields"></div>
     <div class="field">
       <label>ແຜນທີ່ — ກົດ ຫຼື ລາກໝຸດເພື່ອກຳນົດຕຳແໜ່ງ</label>
       <div id="placeMap"></div>
@@ -857,7 +864,7 @@ function renderPlaces(){
       <div>
         <div class="place-name">${escapeHtml(p.name)}</div>
         <div class="place-meta">${p.lat.toFixed(4)}, ${p.lng.toFixed(4)} · ${p.radius}m${templateSummary(p.template)}</div>
-        <div class="place-meta">ບັນທຶກອັດຕະໂນມັດ: ${daysSummary(p.activeDays)}</div>
+        <div class="place-meta">👥 ${(p.students && p.students.length) || 1} ຄົນ · ບັນທຶກອັດຕະໂນມັດ: ${daysSummary(p.activeDays)}</div>
       </div>
       <div class="place-actions">
         <button class="icon-btn" onclick="editPlace('${p.id}')" title="ແກ້ໄຂ">✎</button>
@@ -902,10 +909,32 @@ async function resetPlaceVisits(placeId){
 }
 
 /* ---------- Add / edit place sheet ---------- */
+function getStudentNames(){
+  return Array.from(document.querySelectorAll('#studentNameFields input')).map(i => i.value.trim());
+}
+function setStudentFields(names, count){
+  count = Math.max(1, Math.min(5, count || 1));
+  document.querySelectorAll('#studentCountChips .day-chip').forEach(c => c.classList.toggle('active', parseInt(c.dataset.count) === count));
+  const wrap = $('studentNameFields');
+  wrap.innerHTML = '';
+  for(let i = 0; i < count; i++){
+    const f = document.createElement('div');
+    f.className = 'field';
+    f.innerHTML = `<label>ຊື່ນັກຮຽນຄົນທີ ${i+1}</label><input type="text" placeholder="ເຊັ່ນ: ນ້ອງ ມີນາ">`;
+    f.querySelector('input').value = names[i] || '';
+    wrap.appendChild(f);
+  }
+}
+$('studentCountChips').addEventListener('click', e => {
+  const chip = e.target.closest('.day-chip');
+  if(!chip) return;
+  setStudentFields(getStudentNames(), parseInt(chip.dataset.count));
+});
+
 $('addPlaceBtn').onclick = () => {
   editingPlaceId = null;
   $('addSheetTitle').textContent = 'ເພີ່ມສະຖານທີ່';
-  $('newPlaceName').value = '';
+  setStudentFields([''], 1);
   $('newLat').value = '';
   $('newLng').value = '';
   $('newRadius').value = 100;
@@ -914,6 +943,7 @@ $('addPlaceBtn').onclick = () => {
   $('newRate').value = '';
   document.querySelectorAll('#newDayChips .day-chip').forEach(c => c.classList.add('active'));
   $('addOverlay').classList.add('open');
+  $('addOverlay').querySelector('.sheet').scrollTop = 0;
   requestAnimationFrame(() => initOrUpdateMap(NaN, NaN));
 };
 
@@ -922,7 +952,8 @@ function editPlace(id){
   if(!p) return;
   editingPlaceId = id;
   $('addSheetTitle').textContent = 'ແກ້ໄຂສະຖານທີ່';
-  $('newPlaceName').value = p.name;
+  const names = (p.students && p.students.length) ? p.students : [p.name];
+  setStudentFields(names, names.length);
   $('newLat').value = p.lat;
   $('newLng').value = p.lng;
   $('newRadius').value = p.radius;
@@ -935,6 +966,7 @@ function editPlace(id){
     c.classList.toggle('active', active);
   });
   $('addOverlay').classList.add('open');
+  $('addOverlay').querySelector('.sheet').scrollTop = 0;
   requestAnimationFrame(() => initOrUpdateMap(p.lat, p.lng));
 }
 
@@ -1049,7 +1081,8 @@ function initOrUpdateMap(lat, lng){
 }
 
 $('savePlaceBtn').onclick = async () => {
-  const name = $('newPlaceName').value.trim();
+  const students = getStudentNames();
+  const name = students.join(', ');
   const lat = parseFloat($('newLat').value);
   const lng = parseFloat($('newLng').value);
   const radius = parseInt($('newRadius').value) || 100;
@@ -1060,13 +1093,13 @@ $('savePlaceBtn').onclick = async () => {
   const fee = feeRaw ? parseInt(feeRaw.replace(/,/g,'')) : null;
   const rate = rateRaw ? parseInt(rateRaw.replace(/,/g,'')) : null;
   const activeDays = Array.from(document.querySelectorAll('#newDayChips .day-chip.active')).map(c => parseInt(c.dataset.day));
-  if(!name){ alert('ກະລຸນາໃສ່ຊື່ສະຖານທີ່'); return; }
+  if(students.some(n => !n)){ alert('ກະລຸນາໃສ່ຊື່ນັກຮຽນໃຫ້ຄົບທຸກຄົນ'); return; }
   if(isNaN(lat) || isNaN(lng)){ alert('ກະລຸນາໃສ່ພິກັດ, ໃຊ້ຕຳແໜ່ງປັດຈຸບັນ, ຫຼືປັກໝຸດໃນແຜນທີ່'); return; }
 
   if(editingPlaceId){
     const p = places.find(x => x.id === editingPlaceId);
     if(p){
-      p.name = name; p.lat = lat; p.lng = lng; p.radius = radius;
+      p.name = name; p.students = students; p.lat = lat; p.lng = lng; p.radius = radius;
       p.activeDays = activeDays; p.template = { hours, fee, rate };
     }
     await savePlaces();
@@ -1079,7 +1112,7 @@ $('savePlaceBtn').onclick = async () => {
   }
 
   const newId = 'p_' + Date.now();
-  places.unshift({ id: newId, name, lat, lng, radius, lastLoggedDate: null, activeDays, template: { hours, fee, rate } });
+  places.unshift({ id: newId, name, students, lat, lng, radius, lastLoggedDate: null, activeDays, template: { hours, fee, rate } });
   await savePlaces();
   populateFilters();
   renderPlaces();
