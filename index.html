@@ -1,0 +1,1932 @@
+<!DOCTYPE html>
+<html lang="lo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0E2A47">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>ບັນທຶກການສອນເພີ້ມ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Lao:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<style>
+  :root{
+    --bg:#EAF1F8;
+    --card:#E2ECF6;
+    --ink:#0E2A47;
+    --ink-soft:#4A6A87;
+    --accent:#E2662A;
+    --accent-soft:rgba(226,102,42,0.13);
+    --danger:#B23B2E;
+    --line: rgba(14,42,71,0.22);
+    --grid-line: rgba(14,42,71,0.07);
+    --input-bg:#FBFDFF;
+    --cover-a:#0B2036;
+    --cover-b:#061420;
+    --cover-text:#EAF4FF;
+    --cover-sub: rgba(234,244,255,0.68);
+  }
+  body.dark{
+    --bg:#08161F;
+    --card:#0F2333;
+    --ink:#DCEAF7;
+    --ink-soft:#8FA9C2;
+    --accent:#FF8C4D;
+    --accent-soft:rgba(255,140,77,0.16);
+    --danger:#E2604A;
+    --line: rgba(220,234,247,0.20);
+    --grid-line: rgba(220,234,247,0.06);
+    --input-bg:#132B3D;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background-color:var(--bg);
+    background-image:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size:24px 24px;
+    font-family:'Noto Sans Lao','Noto Sans',sans-serif;
+    color:var(--ink);
+    min-height:100vh;
+    padding-bottom:40px;
+    transition:background-color 0.2s ease, color 0.2s ease;
+  }
+  .cover{
+    background:linear-gradient(160deg,var(--cover-a) 0%, var(--cover-b) 100%);
+    color:var(--cover-text);
+    padding:30px 22px 26px;
+    position:relative;
+    overflow:hidden;
+    border-bottom:1px solid rgba(234,244,255,0.18);
+  }
+  .cover::before, .cover::after{
+    content:"";
+    position:absolute;
+    width:14px;height:14px;
+    border-color:var(--accent);
+    border-style:solid;
+    opacity:0.85;
+  }
+  .cover::before{ top:12px; left:12px; border-width:2px 0 0 2px; }
+  .cover::after{ bottom:12px; right:12px; border-width:0 2px 2px 0; }
+  .cover-tag{
+    font-family:'Space Mono',monospace;
+    font-size:10.5px;
+    letter-spacing:1.5px;
+    color:var(--accent);
+    text-transform:uppercase;
+    margin-bottom:8px;
+  }
+  .cover h1{
+    font-family:'Noto Sans Lao',sans-serif;
+    font-weight:800;
+    font-size:24px;
+    margin:0 0 6px;
+    letter-spacing:0.2px;
+    max-width:90%;
+  }
+  .cover p{
+    margin:0;
+    font-size:13px;
+    color:var(--cover-sub);
+  }
+  .theme-toggle{
+    position:absolute;
+    top:16px;right:16px;
+    background:rgba(234,244,255,0.10);
+    border:1px solid rgba(234,244,255,0.30);
+    color:var(--cover-text);
+    border-radius:6px;
+    width:34px;height:34px;
+    font-size:15px;
+    cursor:pointer;
+    z-index:2;
+  }
+  .hamburger-btn{
+    position:absolute;
+    top:16px;left:16px;
+    background:rgba(234,244,255,0.10);
+    border:1px solid rgba(234,244,255,0.30);
+    color:var(--cover-text);
+    border-radius:6px;
+    width:34px;height:34px;
+    font-size:16px;
+    cursor:pointer;
+    z-index:2;
+  }
+  .drawer-overlay{
+    position:fixed;inset:0;
+    background:rgba(6,20,32,0.5);
+    display:none;
+    z-index:29;
+  }
+  .drawer-overlay.open{ display:block; }
+  .drawer{
+    position:fixed;
+    top:0; left:0; bottom:0;
+    width:250px;
+    max-width:78vw;
+    background:linear-gradient(180deg,var(--cover-a) 0%, var(--cover-b) 100%);
+    color:var(--cover-text);
+    z-index:30;
+    padding:20px 14px;
+    transform:translateX(-100%);
+    transition:transform 0.22s ease;
+    box-shadow:2px 0 14px rgba(0,0,0,0.3);
+  }
+  .drawer.open{ transform:translateX(0); }
+  .drawer-title{
+    font-family:'Space Mono',monospace;
+    font-size:11px;
+    letter-spacing:1px;
+    color:var(--cover-sub);
+    display:flex;align-items:center;gap:8px;
+    padding:6px 10px 14px;
+    border-bottom:1px solid rgba(234,244,255,0.18);
+    margin-bottom:8px;
+  }
+  .drawer-title .eyebrow{
+    font-size:9px;color:var(--accent);border:1px solid var(--accent);padding:1px 5px;border-radius:3px;
+  }
+  .drawer-link{
+    display:flex;align-items:center;gap:10px;
+    padding:12px 10px;
+    border-radius:4px;
+    color:var(--cover-text);
+    text-decoration:none;
+    font-size:14px;
+    font-weight:600;
+    margin-bottom:2px;
+  }
+  .drawer-link .dl-ic{ font-size:15px; width:18px; text-align:center; }
+  .drawer-link.active{ background:var(--accent); color:#fff; }
+  .drawer-link:not(.active):active{ background:rgba(234,244,255,0.12); }
+  .wrap{max-width:480px;margin:0 auto;padding:18px 16px;}
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:16px;
+    margin-bottom:16px;
+    position:relative;
+  }
+  .card::before, .card::after{
+    content:"";
+    position:absolute;
+    width:8px;height:8px;
+    border-color:var(--accent);
+    border-style:solid;
+    opacity:0.7;
+  }
+  .card::before{ top:6px; left:6px; border-width:2px 0 0 2px; }
+  .card::after{ bottom:6px; right:6px; border-width:0 2px 2px 0; }
+  .card h2{
+    font-family:'Noto Sans Lao',sans-serif;
+    font-weight:700;
+    font-size:15.5px;
+    margin:0 0 12px;
+    color:var(--ink);
+    display:flex;align-items:center;gap:8px;
+    letter-spacing:0.2px;
+  }
+  .card h2 .eyebrow{
+    font-family:'Space Mono',monospace;
+    font-size:9.5px;
+    color:var(--accent);
+    letter-spacing:1.2px;
+    border:1px solid var(--accent);
+    padding:2px 6px;
+    border-radius:3px;
+  }
+
+  .place-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:10px 4px;
+    border-bottom:1px dashed var(--line);
+    gap:8px;
+  }
+  .place-row:last-child{border-bottom:none;}
+  .place-row.just-added{
+    animation: rowFlash 1.8s ease-out;
+    border-radius:6px;
+  }
+  @keyframes rowFlash{
+    0%{ background:var(--accent-soft); }
+    100%{ background:transparent; }
+  }
+  .place-name{font-weight:700;font-size:14.5px;color:var(--ink);}
+  .place-meta{font-family:'Space Mono',monospace;font-size:10.5px;color:var(--ink-soft);}
+  .place-actions{display:flex;gap:2px;flex-shrink:0;}
+  .icon-btn{
+    border:none;background:transparent;color:var(--accent);
+    font-size:16px;cursor:pointer;padding:4px 6px;
+  }
+  .empty{
+    font-size:13px;color:var(--ink-soft);text-align:center;padding:14px 6px;
+  }
+
+  input[type=text], input[type=number], input[type=date], textarea, select{
+    width:100%;
+    padding:9px 10px;
+    border:1px solid var(--line);
+    border-radius:4px;
+    background:var(--input-bg);
+    font-family:'Noto Sans Lao',sans-serif;
+    font-size:14px;
+    margin-bottom:8px;
+    color:var(--ink);
+  }
+  label{font-size:11.5px;color:var(--ink-soft);display:block;margin-bottom:3px;font-family:'Space Mono',monospace;letter-spacing:0.2px;}
+  .field{margin-bottom:10px;}
+  .row2{display:flex;gap:8px;}
+  .row2 .field{flex:1;}
+
+  .day-chips{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+  }
+  .day-chip{
+    font-family:'Space Mono',monospace;
+    font-size:11.5px;
+    padding:6px 10px;
+    border-radius:4px;
+    border:1.5px solid var(--line);
+    background:var(--input-bg);
+    color:var(--ink-soft);
+    cursor:pointer;
+  }
+  .day-chip.active{
+    background:var(--accent);
+    border-color:var(--accent);
+    color:#fff;
+  }
+
+  button.primary{
+    width:100%;
+    background:var(--accent);
+    color:#fff;
+    border:none;
+    padding:12px;
+    border-radius:4px;
+    font-size:14.5px;
+    font-weight:700;
+    letter-spacing:0.2px;
+    cursor:pointer;
+    font-family:'Noto Sans Lao',sans-serif;
+  }
+  button.primary:active{transform:translateY(1px);}
+  button.secondary{
+    width:100%;
+    background:transparent;
+    color:var(--ink);
+    border:1.5px solid var(--ink);
+    padding:10px;
+    border-radius:4px;
+    font-size:13.5px;
+    font-weight:600;
+    cursor:pointer;
+    margin-top:8px;
+    font-family:'Noto Sans Lao',sans-serif;
+  }
+  button.crimson{background:var(--danger);color:#fff;border:none;}
+
+  .status{
+    font-family:'Space Mono',monospace;
+    font-size:11.5px;
+    color:var(--ink-soft);
+    text-align:center;
+    margin-top:8px;
+    min-height:16px;
+  }
+  .status.live{color:var(--accent);}
+
+  .stat-row{display:flex;gap:8px;margin-bottom:6px;}
+  .stat-box{flex:1;text-align:center;background:var(--input-bg);border:1px solid var(--line);border-radius:6px;padding:10px 4px;}
+  .stat-num{font-family:'Space Mono',monospace;font-weight:700;font-size:16px;color:var(--accent);}
+  .stat-label{font-size:10px;color:var(--ink-soft);margin-top:2px;font-family:'Space Mono',monospace;letter-spacing:0.3px;}
+
+  .bars{margin-top:14px;}
+  .bar-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+  .bar-row .bar-label{width:52px;flex-shrink:0;font-family:'Space Mono',monospace;font-size:10.5px;color:var(--ink-soft);}
+  .bar-track{flex:1;background:var(--grid-line);border:1px solid var(--line);border-radius:3px;height:14px;overflow:hidden;}
+  .bar-fill{height:100%;background:var(--accent);border-radius:2px;transition:width 0.3s ease;}
+  .bar-val{width:76px;flex-shrink:0;text-align:right;font-family:'Space Mono',monospace;font-size:10.5px;color:var(--ink);}
+
+  #placeMap{height:220px;border-radius:4px;overflow:hidden;border:1px solid var(--line);margin-bottom:10px;}
+  .map-hint{font-size:11px;color:var(--ink-soft);text-align:center;margin:-4px 0 10px;font-family:'Space Mono',monospace;}
+
+  .place-acc{
+    border-bottom:1px dashed var(--line);
+  }
+  .place-acc:last-child{border-bottom:none;}
+  .place-acc-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:12px 4px;
+    cursor:pointer;
+  }
+  .place-acc-header .pah-left{display:flex;align-items:center;gap:8px;}
+  .place-acc-header .pin{font-size:14px;color:var(--accent);}
+  .place-acc-header .pname{
+    font-family:'Noto Sans Lao',sans-serif;
+    font-weight:700;
+    font-size:14.5px;
+    color:var(--ink);
+  }
+  .place-acc-header .pcount{
+    font-family:'Space Mono',monospace;
+    font-size:13px;
+    font-weight:700;
+    color:var(--accent);
+    margin-top:2px;
+  }
+  .place-acc-header .chevron{
+    color:var(--accent);
+    font-size:13px;
+    transition:transform 0.2s ease;
+  }
+  .place-acc.open .chevron{ transform:rotate(180deg); }
+  .place-acc-panel{
+    max-height:0;
+    overflow:hidden;
+    transition:max-height 0.25s ease;
+  }
+  .place-acc.open .place-acc-panel{ max-height:1400px; }
+  .place-acc-panel-inner{ padding:0 4px 14px; }
+
+  .visit-entry{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    background:var(--input-bg);
+    border:1px solid var(--line);
+    border-left:3px solid var(--ink-soft);
+    border-radius:4px;
+    padding:9px 10px;
+    margin-bottom:8px;
+    cursor:pointer;
+  }
+  .visit-entry.group{ border-left-color:var(--accent); }
+  .visit-entry .ve-row{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    flex-wrap:nowrap;
+  }
+  .visit-entry .ve-date, .visit-entry .ve-field{
+    font-family:'Space Mono',monospace;
+    font-size:11.5px;
+    color:var(--ink);
+    font-weight:700;
+    white-space:nowrap;
+  }
+  .visit-entry .ve-sep{
+    color:var(--accent);
+    font-size:11.5px;
+    font-weight:700;
+  }
+  .visit-entry .ve-note{
+    font-size:11.5px;
+    color:var(--ink-soft);
+    margin-top:3px;
+  }
+  .visit-entry .ve-arrow{ color:var(--accent); font-size:13px; }
+  .no-visits{
+    font-size:12px;color:var(--ink-soft);text-align:center;padding:8px 4px 4px;
+  }
+
+  .overlay{
+    position:fixed;inset:0;
+    background:rgba(8,22,31,0.55);
+    display:none;
+    align-items:flex-end;
+    justify-content:center;
+    z-index:20;
+  }
+  .overlay.open{display:flex;}
+  .sheet{
+    background:var(--bg);
+    width:100%;
+    max-width:480px;
+    max-height:92vh;
+    overflow-y:auto;
+    border-radius:12px 12px 0 0;
+    padding:20px 18px 26px;
+    border-top:3px solid var(--accent);
+  }
+  .sheet h3{
+    font-family:'Noto Sans Lao',sans-serif;
+    font-weight:700;
+    margin:0 0 12px;
+    font-size:16px;
+    color:var(--ink);
+  }
+  textarea{
+    min-height:80px;
+  }
+  .sheet-close{
+    text-align:center;font-size:12px;color:var(--ink-soft);
+    margin-top:6px;cursor:pointer;
+    font-family:'Space Mono',monospace;
+  }
+  button.bill-btn{ border-color:var(--accent); color:var(--accent); }
+  .bill-preview-wrap{
+    border:1px solid var(--line);
+    border-radius:6px;
+    background:var(--input-bg);
+    padding:8px;
+    margin:6px 0 10px;
+    min-height:120px;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .bill-preview-wrap img{ width:100%; height:auto; display:block; border-radius:4px; box-shadow:0 2px 10px rgba(0,0,0,0.12); }
+  .bill-preview-wrap .empty{ padding:30px 6px; }
+  .qr-row{ display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+  .qr-row img{ width:64px; height:64px; object-fit:contain; border:1px solid var(--line); border-radius:4px; background:#fff; }
+  .qr-row button.secondary{ margin-top:0; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <button class="hamburger-btn" id="hamburgerBtn" title="ເມນູ">☰</button>
+  <button class="theme-toggle" id="themeToggleBtn" title="ສະຫຼັບໂໝດມືດ/ແຈ້ງ">🌙</button>
+  <div class="cover-tag">GPS FIELD LOG</div>
+  <h1>ບັນທຶກການສອນເພີ້ມ</h1>
+  <p id="sectionSubtitle">ບັນທຶກອັດຕະໂນມັດເມື່ອຮອດສະຖານທີ່ສອນ</p>
+</div>
+
+<div class="drawer-overlay" id="drawerOverlay"></div>
+<nav class="drawer" id="drawer">
+  <div class="drawer-title">ໝວດໝູ່ <span class="eyebrow">MENU</span></div>
+  <a href="#" class="drawer-link" data-section="overview"><span class="dl-ic">📊</span> ພາບລວມ</a>
+  <a href="#" class="drawer-link" data-section="places"><span class="dl-ic">📍</span> ສະຖານທີ່ທີ່ຕິດຕາມ</a>
+  <a href="#" class="drawer-link" data-section="checkin"><span class="dl-ic">🛰️</span> ກວດຫາຕຳແໜ່ງ</a>
+  <a href="#" class="drawer-link" data-section="visits"><span class="dl-ic">🧾</span> ສະແຕມການສອນ</a>
+  <a href="#" class="drawer-link" data-section="backup"><span class="dl-ic">💾</span> ຂໍ້ມູນ / ສຳຮອງ</a>
+</nav>
+
+<div class="wrap">
+
+  <div class="card" data-section="overview">
+    <h2>ພາບລວມ <span class="eyebrow">OVERVIEW</span></h2>
+    <div class="field">
+      <label>ເລືອກເດືອນ</label>
+      <select id="overviewMonth"></select>
+    </div>
+    <div class="stat-row">
+      <div class="stat-box"><div class="stat-num" id="ovHours">0</div><div class="stat-label">ຊົ່ວໂມງ</div></div>
+      <div class="stat-box"><div class="stat-num" id="ovFee">0</div><div class="stat-label">ກີບ</div></div>
+      <div class="stat-box"><div class="stat-num" id="ovCount">0</div><div class="stat-label">ຄັ້ງ</div></div>
+    </div>
+    <div class="bars" id="ovChart"></div>
+  </div>
+
+  <div class="card" data-section="places">
+    <h2>ສະຖານທີ່ທີ່ຕິດຕາມ <span class="eyebrow">PLACES</span></h2>
+    <div id="placeList"></div>
+    <button class="secondary" id="addPlaceBtn">+ ເພີ່ມສະຖານທີ່ໃໝ່</button>
+  </div>
+
+  <div class="card" data-section="checkin">
+    <h2>ກວດຫາຕຳແໜ່ງ <span class="eyebrow">CHECK-IN</span></h2>
+    <button class="primary" id="trackToggleBtn">ເປີດການຕິດຕາມຕຳແໜ່ງ</button>
+    <button class="secondary" id="checkNowBtn">ກວດຕຳແໜ່ງດຽວນີ້</button>
+    <div class="status" id="statusText">ຍັງບໍ່ໄດ້ເປີດການຕິດຕາມ</div>
+    <button class="secondary" id="enableNotifBtn">🔔 ເປີດ/ທົດສອບການແຈ້ງເຕືອນ</button>
+    <div class="status" id="notifStatusText"></div>
+  </div>
+
+  <div class="card" data-section="visits">
+    <h2>ສະແຕມການສອນ <span class="eyebrow">VISITS</span></h2>
+    <div class="row2">
+      <div class="field">
+        <label>ສະຖານທີ່</label>
+        <select id="filterPlace"><option value="">ທັງໝົດ</option></select>
+      </div>
+      <div class="field">
+        <label>ເດືອນ</label>
+        <select id="filterMonth"><option value="">ທັງໝົດ</option></select>
+      </div>
+    </div>
+    <div id="visitAccordion"></div>
+    <div id="visitEmpty" class="empty">ຍັງບໍ່ມີສະຖານທີ່ — ເພີ່ມສະຖານທີ່ກ່ອນເພື່ອເລີ່ມບັນທຶກ</div>
+    <button class="secondary" id="exportCsvBtn">⬇ ສົ່ງອອກ CSV</button>
+  </div>
+
+  <div class="card" data-section="backup">
+    <h2>ຂໍ້ມູນ <span class="eyebrow">BACKUP</span></h2>
+    <button class="secondary" id="exportJsonBtn">⬇ ສຳຮອງຂໍ້ມູນ (JSON)</button>
+    <button class="secondary" id="importJsonBtn">⬆ ນຳເຂົ້າຂໍ້ມູນ (JSON)</button>
+    <input type="file" id="importFileInput" accept="application/json" style="display:none;">
+  </div>
+
+</div>
+
+<!-- Add / edit place sheet -->
+<div class="overlay" id="addOverlay">
+  <div class="sheet">
+    <h3 id="addSheetTitle">ເພີ່ມສະຖານທີ່</h3>
+    <div class="field">
+      <label>ຊື່ສະຖານທີ່</label>
+      <input type="text" id="newPlaceName" placeholder="ເຊັ່ນ: ບ້ານແມ່, ຫ້ອງການ...">
+    </div>
+    <div class="field">
+      <label>ແຜນທີ່ — ກົດ ຫຼື ລາກໝຸດເພື່ອກຳນົດຕຳແໜ່ງ</label>
+      <div id="placeMap"></div>
+      <div class="map-hint">📍 ກົດຢູ່ຈຸດໃດກໍ່ໄດ້ໃນແຜນທີ່ເພື່ອປັກໝຸດ</div>
+    </div>
+    <button class="secondary" id="useCurrentLocBtn" style="margin-top:0;">📍 ໃຊ້ຕຳແໜ່ງປັດຈຸບັນ</button>
+    <div class="row2" style="margin-top:10px;">
+      <div class="field">
+        <label>ລະດັບຄວາມກວ້າງ (Lat)</label>
+        <input type="text" id="newLat" placeholder="17.9757">
+      </div>
+      <div class="field">
+        <label>ລະດັບຄວາມຍາວ (Lng)</label>
+        <input type="text" id="newLng" placeholder="102.6331">
+      </div>
+    </div>
+    <div class="field">
+      <label>ໄລຍະຫ່າງກວດຈັບ (ແມັດ)</label>
+      <input type="number" id="newRadius" value="100">
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label>ຈຳນວນຊົ່ວໂມງ (ຖ້າມີ)</label>
+        <input type="text" id="newHours" placeholder="ເຊັ່ນ: 1.5">
+      </div>
+      <div class="field">
+        <label>ຄ່າຮຽນ (ກີບ)</label>
+        <input type="text" id="newFee" placeholder="ເຊັ່ນ: 150000">
+      </div>
+    </div>
+    <div class="field">
+      <label>ອັດຕາຄ່າຮຽນຕໍ່ຊົ່ວໂມງ (ຖ້າມີ — ຄິດໄລ່ຄ່າຮຽນອັດຕະໂນມັດ)</label>
+      <input type="text" id="newRate" placeholder="ເຊັ່ນ: 100000">
+    </div>
+    <div class="field">
+      <label>ບັນທຶກອັດຕະໂນມັດສະເພາະວັນ (ຖ້າບໍ່ເລືອກ = ທຸກມື້)</label>
+      <div class="day-chips" id="newDayChips">
+        <button type="button" class="day-chip active" data-day="1">ຈັນ</button>
+        <button type="button" class="day-chip active" data-day="2">ອັງຄານ</button>
+        <button type="button" class="day-chip active" data-day="3">ພຸດ</button>
+        <button type="button" class="day-chip active" data-day="4">ພະຫັດ</button>
+        <button type="button" class="day-chip active" data-day="5">ສຸກ</button>
+        <button type="button" class="day-chip active" data-day="6">ເສົາ</button>
+        <button type="button" class="day-chip active" data-day="0">ອາທິດ</button>
+      </div>
+    </div>
+    <button class="primary" id="savePlaceBtn">ບັນທຶກສະຖານທີ່</button>
+    <div class="sheet-close" id="closeAddSheet">ຍົກເລີກ</div>
+  </div>
+</div>
+
+<!-- Visit entry sheet -->
+<div class="overlay" id="noteOverlay">
+  <div class="sheet">
+    <h3 id="noteTitle">ລາຍລະອຽດການໄປຢ້ຽມຢາມ</h3>
+    <div class="field">
+      <label>ວັນທີ</label>
+      <input type="date" id="noteDate">
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label>ຈຳນວນຊົ່ວໂມງ</label>
+        <input type="text" id="noteHours" placeholder="ເຊັ່ນ: 1.5">
+      </div>
+      <div class="field">
+        <label>ຄ່າຮຽນ (ກີບ)</label>
+        <input type="text" id="noteFee" placeholder="ເຊັ່ນ: 150000">
+      </div>
+    </div>
+    <div class="field">
+      <label>ປະເພດການສອນ</label>
+      <div class="day-chips" id="sessionTypeChips">
+        <button type="button" class="day-chip active" data-type="individual">👤 ຕົວຕໍ່ຕົວ</button>
+        <button type="button" class="day-chip" data-type="group">👥 ກຸ່ມ</button>
+      </div>
+    </div>
+    <label>ໝາຍເຫດ (ຖ້າມີ)</label>
+    <textarea id="noteText" placeholder="ພິມລາຍລະອຽດເພີ່ມເຕີມ..."></textarea>
+    <button class="primary" id="saveNoteBtn">ບັນທຶກ</button>
+    <button class="secondary crimson" id="deleteNoteBtn" style="display:none;">ລຶບການບັນທຶກນີ້</button>
+    <div class="sheet-close" id="closeNoteSheet">ຍົກເລີກ</div>
+  </div>
+</div>
+
+<!-- Bill sheet -->
+<div class="overlay" id="billOverlay">
+  <div class="sheet">
+    <h3 id="billTitle">🧾 ບິນແຈ້ງຄ່າຮຽນ</h3>
+    <div class="field">
+      <label>ຊ່ວງເວລາຂອງບິນ</label>
+      <select id="billPeriod"></select>
+    </div>
+    <div class="field">
+      <label>ຊື່ໃນບິນ (ນັກຮຽນ / ຜູ້ປົກຄອງ)</label>
+      <input type="text" id="billTo" placeholder="ເຊັ່ນ: ນ້ອງ ມີນາ">
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label>ຊື່ຄູ</label>
+        <input type="text" id="billTeacher">
+      </div>
+      <div class="field">
+        <label>ເບີໂທ (ຖ້າມີ)</label>
+        <input type="text" id="billPhone" placeholder="020 xxxx xxxx">
+      </div>
+    </div>
+    <div class="field">
+      <label>ຂໍ້ມູນການໂອນເງິນ (ຖ້າມີ)</label>
+      <textarea id="billPay" style="min-height:56px;" placeholder="ເຊັ່ນ: BCEL One 0101-xx-xx-xxxxx ທອງທິບ ແກ້ວອຸດົມ"></textarea>
+    </div>
+    <div class="field">
+      <label>ຮູບ QR ໂອນເງິນ (ຖ້າມີ)</label>
+      <div class="qr-row">
+        <img id="billQrThumb" alt="" style="display:none;">
+        <button class="secondary" id="billQrPickBtn" type="button">📷 ເລືອກຮູບ QR</button>
+        <button class="secondary crimson" id="billQrRemoveBtn" type="button" style="display:none;width:auto;padding:10px 14px;">✕</button>
+      </div>
+      <input type="file" id="billQrInput" accept="image/*" style="display:none;">
+    </div>
+    <div class="field">
+      <label>ໝາຍເຫດໃນບິນ (ຖ້າມີ)</label>
+      <input type="text" id="billNote" placeholder="ເຊັ່ນ: ກະລຸນາຊຳລະພາຍໃນວັນທີ 5">
+    </div>
+    <label>ຕົວຢ່າງບິນ</label>
+    <div class="bill-preview-wrap" id="billPreviewWrap"><div class="empty">ກຳລັງສ້າງບິນ...</div></div>
+    <button class="primary" id="billSaveBtn">⬇ ບັນທຶກຮູບບິນ</button>
+    <button class="secondary" id="billShareBtn" style="display:none;">📤 ແບ່ງປັນບິນ (WhatsApp / Messenger...)</button>
+    <div class="sheet-close" id="closeBillSheet">ປິດ</div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>
+let places = [];
+let visits = [];
+let activeVisitId = null;
+let activePlaceIdForNew = null;
+let activePlaceRate = null;
+let editingPlaceId = null;
+let watchId = null;
+let map = null;
+let marker = null;
+const expandedPlaces = new Set();
+
+const $ = id => document.getElementById(id);
+
+function haversine(lat1, lon1, lat2, lon2){
+  const R = 6371000;
+  const toRad = d => d * Math.PI / 180;
+  const dLat = toRad(lat2-lat1);
+  const dLon = toRad(lon2-lon1);
+  const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+function todayKey(d){
+  return d.toISOString().slice(0,10);
+}
+function monthKey(d){
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+}
+const MONTH_NAMES = ["ມ.ກ","ກ.ພ","ມີ.ນ","ເມ.ສ","ພ.ພ","ມິ.ຖ","ກ.ລ","ສ.ຫ","ກ.ຍ","ຕ.ລ","ພ.ຈ","ທ.ວ"];
+function monthLabel(mk){
+  const [y,m] = mk.split('-').map(Number);
+  return `${MONTH_NAMES[m-1]} ຄ.ສ ${y}`;
+}
+
+function formatLaoDate(iso){
+  const d = new Date(iso);
+  const days = ["ອາທິດ","ຈັນ","ອັງຄານ","ພຸດ","ພະຫັດ","ສຸກ","ເສົາ"];
+  return `${days[d.getDay()]} ${d.getDate()} ${MONTH_NAMES[d.getMonth()]} ຄ.ສ ${d.getFullYear()}`;
+}
+function shortDate(d){
+  const dd = String(d.getDate()).padStart(2,'0');
+  const mm = String(d.getMonth()+1).padStart(2,'0');
+  const yyyy = d.getFullYear();
+  return `${dd}/${mm}/${yyyy}`;
+}
+
+/* ---------- Theme ---------- */
+function loadTheme(){
+  const t = localStorage.getItem('tlog_theme');
+  if(t === 'dark') document.body.classList.add('dark');
+  updateThemeBtn();
+}
+function updateThemeBtn(){
+  $('themeToggleBtn').textContent = document.body.classList.contains('dark') ? '☀️' : '🌙';
+}
+$('themeToggleBtn').onclick = () => {
+  document.body.classList.toggle('dark');
+  localStorage.setItem('tlog_theme', document.body.classList.contains('dark') ? 'dark' : 'light');
+  updateThemeBtn();
+};
+
+/* ---------- Drawer navigation ---------- */
+const SECTION_TITLES = {
+  overview: 'ພາບລວມການສອນ',
+  places: 'ຈັດການສະຖານທີ່ຕິດຕາມ',
+  checkin: 'ກວດຫາຕຳແໜ່ງ ແລະ ການແຈ້ງເຕືອນ',
+  visits: 'ປະຫວັດ / ສະແຕມການສອນ',
+  backup: 'ສຳຮອງ ແລະ ນຳເຂົ້າຂໍ້ມູນ'
+};
+function openDrawer(){ $('drawer').classList.add('open'); $('drawerOverlay').classList.add('open'); }
+function closeDrawer(){ $('drawer').classList.remove('open'); $('drawerOverlay').classList.remove('open'); }
+$('hamburgerBtn').onclick = openDrawer;
+$('drawerOverlay').onclick = closeDrawer;
+
+function showSection(id){
+  document.querySelectorAll('.wrap > .card').forEach(c => {
+    c.style.display = (c.dataset.section === id) ? '' : 'none';
+  });
+  document.querySelectorAll('.drawer-link').forEach(a => a.classList.toggle('active', a.dataset.section === id));
+  $('sectionSubtitle').textContent = SECTION_TITLES[id] || '';
+  localStorage.setItem('tlog_active_section', id);
+  closeDrawer();
+  window.scrollTo({ top:0, behavior:'smooth' });
+}
+document.querySelectorAll('.drawer-link').forEach(a => {
+  a.addEventListener('click', e => {
+    e.preventDefault();
+    showSection(a.dataset.section);
+  });
+});
+
+/* ---------- Notifications ---------- */
+async function ensureNotifPermission(){
+  if(!('Notification' in window)) return false;
+  if(Notification.permission === 'granted') return true;
+  if(Notification.permission === 'denied') return false;
+  try{ const perm = await Notification.requestPermission(); return perm === 'granted'; }
+  catch(e){ return false; }
+}
+function notifyCheckin(placeName){
+  if('Notification' in window && Notification.permission === 'granted'){
+    try{ new Notification('ບັນທຶກການສອນເພີ້ມ', { body: `✓ ບັນທຶກການມາຮອດ "${placeName}" ແລ້ວ`, icon:'icon-192.png' }); }
+    catch(e){ console.error('notify failed', e); }
+  }
+}
+function sendTestNotification(){
+  if('Notification' in window && Notification.permission === 'granted'){
+    try{ new Notification('ບັນທຶກການສອນເພີ້ມ', { body: '🔔 ການແຈ້ງເຕືອນເຮັດວຽກແລ້ວ — ຈະແຈ້ງເຕືອນທຸກຄັ້ງທີ່ບັນທຶກການມາຮອດອັດຕະໂນມັດ', icon:'icon-192.png' }); }
+    catch(e){ console.error('notify failed', e); }
+  }
+}
+function updateNotifStatusText(){
+  const el = $('notifStatusText');
+  if(!('Notification' in window)){
+    el.textContent = 'ອຸປະກອນ/ເບົາເຊີນີ້ບໍ່ຮອງຮັບການແຈ້ງເຕືອນ';
+    el.classList.remove('live');
+    return;
+  }
+  if(Notification.permission === 'granted'){
+    el.textContent = '🔔 ການແຈ້ງເຕືອນເປີດຢູ່ — ຈະແຈ້ງເຕືອນທຸກຄັ້ງທີ່ບັນທຶກການມາຮອດ';
+    el.classList.add('live');
+  } else if(Notification.permission === 'denied'){
+    el.textContent = '🔕 ການແຈ້ງເຕືອນຖືກປິດ — ໄປອະນຸຍາດ "Notifications" ໃນການຕັ້ງຄ່າຂອງເບົາເຊີ/ແອັບ ແລ້ວລອງໃໝ່';
+    el.classList.remove('live');
+  } else {
+    el.textContent = 'ຍັງບໍ່ໄດ້ເປີດການແຈ້ງເຕືອນ — ກົດປຸ່ມຂ້າງເທິງເພື່ອເປີດ';
+    el.classList.remove('live');
+  }
+}
+$('enableNotifBtn').onclick = async () => {
+  const granted = await ensureNotifPermission();
+  updateNotifStatusText();
+  if(granted) sendTestNotification();
+  else if('Notification' in window && Notification.permission === 'denied'){
+    alert('ການແຈ້ງເຕືອນຖືກປິດຢູ່ — ກະລຸນາໄປອະນຸຍາດ "Notifications" ໃຫ້ໜ້ານີ້ໃນການຕັ້ງຄ່າຂອງເບົາເຊີ ຫຼືແອັບ ແລ້ວລອງໃໝ່');
+  }
+};
+
+/* ---------- Data load/save ---------- */
+async function loadData(){
+  loadTheme();
+  try{ places = JSON.parse(localStorage.getItem('tlog_places')) || []; }catch(e){ places = []; }
+  try{ visits = JSON.parse(localStorage.getItem('tlog_visits')) || []; }catch(e){ visits = []; }
+  populateFilters();
+  renderPlaces();
+  renderAccordion();
+  renderOverview();
+  updateNotifStatusText();
+  const savedSection = localStorage.getItem('tlog_active_section');
+  showSection(SECTION_TITLES[savedSection] ? savedSection : 'overview');
+}
+async function savePlaces(){
+  try{ localStorage.setItem('tlog_places', JSON.stringify(places)); }
+  catch(e){ console.error('save places failed', e); }
+}
+async function saveVisits(){
+  try{ localStorage.setItem('tlog_visits', JSON.stringify(visits)); }
+  catch(e){ console.error('save visits failed', e); }
+}
+
+const DAY_LABELS = {0:'ອາທິດ',1:'ຈັນ',2:'ອັງຄານ',3:'ພຸດ',4:'ພະຫັດ',5:'ສຸກ',6:'ເສົາ'};
+const DAY_ORDER = [1,2,3,4,5,6,0];
+
+function daysSummary(activeDays){
+  if(!activeDays || activeDays.length === 0 || activeDays.length === 7) return 'ທຸກມື້';
+  return DAY_ORDER.filter(d => activeDays.includes(d)).map(d => DAY_LABELS[d]).join(', ');
+}
+
+function templateSummary(t){
+  if(!t) return '';
+  const parts = [];
+  if(t.hours) parts.push(t.hours + ' ຊົ່ວໂມງ');
+  if(t.fee) parts.push(t.fee.toLocaleString('en-US') + ' ກີບ');
+  if(t.rate) parts.push(t.rate.toLocaleString('en-US') + '/ຊມ');
+  return parts.length ? ' · ' + parts.join(', ') : '';
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* ---------- Places list ---------- */
+function renderPlaces(){
+  const list = $('placeList');
+  if(places.length === 0){
+    list.innerHTML = '<div class="empty">ຍັງບໍ່ມີສະຖານທີ່ — ກົດປຸ່ມຂ້າງລຸ່ມເພື່ອເພີ່ມ</div>';
+    return;
+  }
+  list.innerHTML = places.map(p => `
+    <div class="place-row" data-place-id="${p.id}">
+      <div>
+        <div class="place-name">${escapeHtml(p.name)}</div>
+        <div class="place-meta">${p.lat.toFixed(4)}, ${p.lng.toFixed(4)} · ${p.radius}m${templateSummary(p.template)}</div>
+        <div class="place-meta">ບັນທຶກອັດຕະໂນມັດ: ${daysSummary(p.activeDays)}</div>
+      </div>
+      <div class="place-actions">
+        <button class="icon-btn" onclick="editPlace('${p.id}')" title="ແກ້ໄຂ">✎</button>
+        <button class="icon-btn" onclick="deletePlace('${p.id}')" title="ລຶບ">✕</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function deletePlace(id){
+  const place = places.find(p => p.id === id);
+  const count = visits.filter(v => v.placeId === id).length;
+  const msg = count > 0
+    ? `ລຶບສະຖານທີ່ "${place ? place.name : ''}" ພ້ອມບັນທຶກທັງໝົດ (${count} ລາຍການ) ບໍ?\nຈະລຶບຖາວອນ, ກູ້ຄືນບໍ່ໄດ້.`
+    : `ລຶບສະຖານທີ່ "${place ? place.name : ''}" ບໍ?`;
+  if(!confirm(msg)) return;
+  places = places.filter(p => p.id !== id);
+  visits = visits.filter(v => v.placeId !== id);
+  expandedPlaces.delete(id);
+  await savePlaces();
+  await saveVisits();
+  populateFilters();
+  renderPlaces();
+  renderAccordion();
+  renderOverview();
+}
+
+async function resetPlaceVisits(placeId){
+  const place = places.find(p => p.id === placeId);
+  const count = visits.filter(v => v.placeId === placeId && !v.archived).length;
+  if(count === 0){ alert('ບໍ່ມີບັນທຶກໃຫ້ລ້າງ'); return; }
+  const ok = confirm(`ລ້າງບັນທຶກປັດຈຸບັນ (${count} ລາຍການ) ຂອງ "${place ? place.name : ''}" ອອກຈາກລາຍການບໍ?\nຂໍ້ມູນຍັງຈະຖືກເກັບໄວ້ໃນ "ພາບລວມ" ແລະ ຍັງສົ່ງອອກ CSV ໄດ້ຄືເກົ່າ, ພຽງແຕ່ຈະບໍ່ສະແດງຢູ່ໃນລາຍການປັດຈຸບັນຂອງສະຖານທີ່ນີ້ອີກ.`);
+  if(!ok) return;
+  visits.forEach(v => { if(v.placeId === placeId) v.archived = true; });
+  const p = places.find(pl => pl.id === placeId);
+  if(p) p.lastLoggedDate = null;
+  await savePlaces();
+  await saveVisits();
+  populateFilters();
+  renderAccordion();
+  renderOverview();
+}
+
+/* ---------- Add / edit place sheet ---------- */
+$('addPlaceBtn').onclick = () => {
+  editingPlaceId = null;
+  $('addSheetTitle').textContent = 'ເພີ່ມສະຖານທີ່';
+  $('newPlaceName').value = '';
+  $('newLat').value = '';
+  $('newLng').value = '';
+  $('newRadius').value = 100;
+  $('newHours').value = '';
+  $('newFee').value = '';
+  $('newRate').value = '';
+  document.querySelectorAll('#newDayChips .day-chip').forEach(c => c.classList.add('active'));
+  $('addOverlay').classList.add('open');
+  requestAnimationFrame(() => initOrUpdateMap(NaN, NaN));
+};
+
+function editPlace(id){
+  const p = places.find(x => x.id === id);
+  if(!p) return;
+  editingPlaceId = id;
+  $('addSheetTitle').textContent = 'ແກ້ໄຂສະຖານທີ່';
+  $('newPlaceName').value = p.name;
+  $('newLat').value = p.lat;
+  $('newLng').value = p.lng;
+  $('newRadius').value = p.radius;
+  $('newHours').value = (p.template && p.template.hours) || '';
+  $('newFee').value = (p.template && p.template.fee) || '';
+  $('newRate').value = (p.template && p.template.rate) || '';
+  document.querySelectorAll('#newDayChips .day-chip').forEach(c => {
+    const d = parseInt(c.dataset.day);
+    const active = !p.activeDays || p.activeDays.length === 0 || p.activeDays.includes(d);
+    c.classList.toggle('active', active);
+  });
+  $('addOverlay').classList.add('open');
+  requestAnimationFrame(() => initOrUpdateMap(p.lat, p.lng));
+}
+
+$('closeAddSheet').onclick = () => {
+  $('addOverlay').classList.remove('open');
+  editingPlaceId = null;
+};
+
+$('newDayChips').addEventListener('click', e => {
+  const chip = e.target.closest('.day-chip');
+  if(!chip) return;
+  chip.classList.toggle('active');
+});
+
+function autoCalcNewFee(){
+  const rate = parseFloat($('newRate').value);
+  const hours = parseFloat($('newHours').value);
+  if(rate && !isNaN(hours)) $('newFee').value = Math.round(rate * hours);
+}
+$('newHours').addEventListener('input', autoCalcNewFee);
+$('newRate').addEventListener('input', autoCalcNewFee);
+
+['newLat','newLng'].forEach(id => {
+  $(id).addEventListener('change', () => {
+    const lat = parseFloat($('newLat').value), lng = parseFloat($('newLng').value);
+    if(!isNaN(lat) && !isNaN(lng) && map && marker){
+      marker.setLatLng([lat,lng]);
+      map.setView([lat,lng], map.getZoom() < 10 ? 16 : map.getZoom());
+    }
+  });
+});
+
+function geoErrorMessage(err){
+  switch(err.code){
+    case err.PERMISSION_DENIED:
+      return 'ບໍ່ໄດ້ຮັບອະນຸຍາດເຂົ້າເຖິງຕຳແໜ່ງ — ກະລຸນາອະນຸຍາດ "Location" ໃຫ້ໜ້ານີ້ຢູ່ໃນການຕັ້ງຄ່າຂອງເບົາເຊີ/ແອບ ແລ້ວລອງໃໝ່';
+    case err.POSITION_UNAVAILABLE:
+      return 'ອຸປະກອນຫາຕຳແໜ່ງບໍ່ໄດ້ — ກະລຸນາເປີດ GPS ຫຼືລອງບ່ອນທີ່ສັນຍານດີກວ່າ';
+    case err.TIMEOUT:
+      return 'ໃຊ້ເວລາດົນເກີນໄປໃນການຫາຕຳແໜ່ງ — ລອງໃໝ່ອີກຄັ້ງ';
+    default:
+      return 'ບໍ່ສາມາດດຶງຕຳແໜ່ງໄດ້: ' + (err.message || 'ຂໍ້ຜິດພາດບໍ່ຮູ້ສາເຫດ');
+  }
+}
+
+$('useCurrentLocBtn').onclick = () => {
+  if(!window.isSecureContext){
+    alert('ໜ້ານີ້ຕ້ອງເປີດຜ່ານ HTTPS ຈຶ່ງຈະໃຊ້ GPS ໄດ້');
+    return;
+  }
+  if(!navigator.geolocation){
+    alert('ອຸປະກອນ ຫຼື ເບົາເຊີນີ້ບໍ່ຮອງຮັບ GPS — ກະລຸນາໃສ່ພິກັດດ້ວຍມືແທນ');
+    return;
+  }
+  const btn = $('useCurrentLocBtn');
+  const originalText = btn.textContent;
+  btn.textContent = 'ກຳລັງຄົ້ນຫາ...';
+  btn.disabled = true;
+
+  const onSuccess = pos => {
+    const lat = pos.coords.latitude, lng = pos.coords.longitude;
+    $('newLat').value = lat.toFixed(6);
+    $('newLng').value = lng.toFixed(6);
+    if(map && marker){ marker.setLatLng([lat,lng]); map.setView([lat,lng], 16); }
+    btn.textContent = '✓ ໄດ້ຕຳແໜ່ງແລ້ວ';
+    btn.disabled = false;
+    setTimeout(() => { btn.textContent = originalText; }, 1500);
+  };
+  const onError = err => {
+    console.error('geolocation error', err);
+    alert(geoErrorMessage(err));
+    btn.textContent = originalText;
+    btn.disabled = false;
+  };
+
+  try{
+    navigator.geolocation.getCurrentPosition(onSuccess, onError, { enableHighAccuracy:true, timeout:15000, maximumAge:0 });
+  }catch(e){
+    console.error('geolocation call failed', e);
+    alert('ບໍ່ສາມາດເອີ້ນໃຊ້ GPS ໄດ້ — ກະລຸນາໃສ່ພິກັດດ້ວຍມືແທນ');
+    btn.textContent = originalText;
+    btn.disabled = false;
+  }
+};
+
+/* ---------- Map pin picker ---------- */
+function initOrUpdateMap(lat, lng){
+  const hasCoord = !isNaN(lat) && !isNaN(lng);
+  const center = hasCoord ? [lat, lng] : [17.9757, 102.6331]; // default: Vientiane
+  if(!map){
+    map = L.map('placeMap').setView(center, hasCoord ? 16 : 12);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+    marker = L.marker(center, { draggable: true }).addTo(map);
+    marker.on('dragend', () => {
+      const pos = marker.getLatLng();
+      $('newLat').value = pos.lat.toFixed(6);
+      $('newLng').value = pos.lng.toFixed(6);
+    });
+    map.on('click', e => {
+      marker.setLatLng(e.latlng);
+      $('newLat').value = e.latlng.lat.toFixed(6);
+      $('newLng').value = e.latlng.lng.toFixed(6);
+    });
+  } else {
+    map.invalidateSize();
+    map.setView(center, hasCoord ? 16 : map.getZoom());
+    marker.setLatLng(center);
+  }
+}
+
+$('savePlaceBtn').onclick = async () => {
+  const name = $('newPlaceName').value.trim();
+  const lat = parseFloat($('newLat').value);
+  const lng = parseFloat($('newLng').value);
+  const radius = parseInt($('newRadius').value) || 100;
+  const hoursRaw = $('newHours').value.trim();
+  const feeRaw = $('newFee').value.trim();
+  const rateRaw = $('newRate').value.trim();
+  const hours = hoursRaw ? parseFloat(hoursRaw) : null;
+  const fee = feeRaw ? parseInt(feeRaw.replace(/,/g,'')) : null;
+  const rate = rateRaw ? parseInt(rateRaw.replace(/,/g,'')) : null;
+  const activeDays = Array.from(document.querySelectorAll('#newDayChips .day-chip.active')).map(c => parseInt(c.dataset.day));
+  if(!name){ alert('ກະລຸນາໃສ່ຊື່ສະຖານທີ່'); return; }
+  if(isNaN(lat) || isNaN(lng)){ alert('ກະລຸນາໃສ່ພິກັດ, ໃຊ້ຕຳແໜ່ງປັດຈຸບັນ, ຫຼືປັກໝຸດໃນແຜນທີ່'); return; }
+
+  if(editingPlaceId){
+    const p = places.find(x => x.id === editingPlaceId);
+    if(p){
+      p.name = name; p.lat = lat; p.lng = lng; p.radius = radius;
+      p.activeDays = activeDays; p.template = { hours, fee, rate };
+    }
+    await savePlaces();
+    populateFilters();
+    renderPlaces();
+    renderAccordion();
+    $('addOverlay').classList.remove('open');
+    editingPlaceId = null;
+    return;
+  }
+
+  const newId = 'p_' + Date.now();
+  places.unshift({ id: newId, name, lat, lng, radius, lastLoggedDate: null, activeDays, template: { hours, fee, rate } });
+  await savePlaces();
+  populateFilters();
+  renderPlaces();
+  renderAccordion();
+  $('addOverlay').classList.remove('open');
+
+  document.querySelector('.wrap').scrollIntoView({ behavior:'smooth', block:'start' });
+  const row = document.querySelector(`[data-place-id="${newId}"]`);
+  if(row){
+    row.classList.add('just-added');
+    setTimeout(() => row.classList.remove('just-added'), 1800);
+  }
+};
+
+/* ---------- Visit entry sheet ---------- */
+function setSessionChip(type){
+  document.querySelectorAll('#sessionTypeChips .day-chip').forEach(c => c.classList.toggle('active', c.dataset.type === type));
+}
+function getSelectedSessionType(){
+  const el = document.querySelector('#sessionTypeChips .day-chip.active');
+  return el ? el.dataset.type : 'individual';
+}
+$('sessionTypeChips').addEventListener('click', e => {
+  const chip = e.target.closest('.day-chip');
+  if(!chip) return;
+  setSessionChip(chip.dataset.type);
+});
+
+function openVisitSheet(placeId, visitId){
+  activePlaceIdForNew = placeId;
+  activeVisitId = visitId;
+  const place = places.find(p => p.id === placeId);
+  activePlaceRate = (place && place.template && place.template.rate) || null;
+  if(visitId){
+    const v = visits.find(x => x.id === visitId);
+    if(!v) return;
+    $('noteTitle').textContent = place ? place.name : v.placeName;
+    $('noteDate').value = todayKey(new Date(v.timestamp));
+    $('noteHours').value = v.hours || '';
+    $('noteFee').value = v.fee || '';
+    $('noteText').value = v.note || '';
+    setSessionChip(v.sessionType || 'individual');
+    $('deleteNoteBtn').style.display = 'block';
+  } else {
+    const now = new Date();
+    $('noteTitle').textContent = place ? place.name : '';
+    $('noteDate').value = todayKey(now);
+    $('noteHours').value = (place && place.template && place.template.hours) || '';
+    $('noteFee').value = (place && place.template && place.template.fee) || '';
+    $('noteText').value = '';
+    setSessionChip('individual');
+    $('deleteNoteBtn').style.display = 'none';
+  }
+  $('noteOverlay').classList.add('open');
+}
+$('closeNoteSheet').onclick = () => $('noteOverlay').classList.remove('open');
+
+$('noteHours').addEventListener('input', () => {
+  if(activePlaceRate){
+    const h = parseFloat($('noteHours').value);
+    if(!isNaN(h)) $('noteFee').value = Math.round(activePlaceRate * h);
+  }
+});
+
+$('saveNoteBtn').onclick = async () => {
+  const dateVal = $('noteDate').value;
+  if(!dateVal){ alert('ກະລຸນາເລືອກວັນທີ'); return; }
+  const hoursRaw = $('noteHours').value.trim();
+  const feeRaw = $('noteFee').value.trim();
+  const hours = hoursRaw ? parseFloat(hoursRaw) : null;
+  const fee = feeRaw ? parseInt(feeRaw.replace(/,/g,'')) : null;
+  const note = $('noteText').value.trim();
+  const sessionType = getSelectedSessionType();
+  const iso = new Date(dateVal + 'T12:00:00').toISOString();
+
+  if(activeVisitId){
+    const v = visits.find(x => x.id === activeVisitId);
+    if(v){ v.timestamp = iso; v.hours = hours; v.fee = fee; v.note = note; v.sessionType = sessionType; }
+  } else {
+    const place = places.find(p => p.id === activePlaceIdForNew);
+    visits.push({
+      id: 'v_' + Date.now() + '_' + Math.random().toString(36).slice(2,6),
+      placeId: activePlaceIdForNew,
+      placeName: place ? place.name : '',
+      timestamp: iso, hours, fee, note, sessionType
+    });
+    expandedPlaces.add(activePlaceIdForNew);
+  }
+  await saveVisits();
+  populateFilters();
+  renderAccordion();
+  renderOverview();
+  $('noteOverlay').classList.remove('open');
+};
+
+$('deleteNoteBtn').onclick = async () => {
+  if(!activeVisitId) return;
+  if(!confirm('ລຶບການບັນທຶກນີ້ບໍ?')) return;
+  visits = visits.filter(v => v.id !== activeVisitId);
+  await saveVisits();
+  populateFilters();
+  renderAccordion();
+  renderOverview();
+  $('noteOverlay').classList.remove('open');
+};
+
+/* ---------- Filters ---------- */
+function populateFilters(){
+  const fp = $('filterPlace');
+  const curFp = fp.value;
+  fp.innerHTML = '<option value="">ທັງໝົດ</option>' + places.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
+  fp.value = places.some(p => p.id === curFp) ? curFp : '';
+
+  const months = new Set([monthKey(new Date())]);
+  visits.forEach(v => months.add(monthKey(new Date(v.timestamp))));
+  const sorted = Array.from(months).sort().reverse();
+
+  const fm = $('filterMonth');
+  const curFm = fm.value;
+  fm.innerHTML = '<option value="">ທັງໝົດ</option>' + sorted.map(m => `<option value="${m}">${monthLabel(m)}</option>`).join('');
+  fm.value = sorted.includes(curFm) ? curFm : '';
+
+  const om = $('overviewMonth');
+  const curOm = om.value;
+  om.innerHTML = sorted.map(m => `<option value="${m}">${monthLabel(m)}</option>`).join('');
+  om.value = sorted.includes(curOm) ? curOm : monthKey(new Date());
+}
+$('filterPlace').addEventListener('change', renderAccordion);
+$('filterMonth').addEventListener('change', renderAccordion);
+$('overviewMonth').addEventListener('change', renderOverview);
+
+function getFilteredVisits(){
+  const placeId = $('filterPlace').value;
+  const month = $('filterMonth').value;
+  return visits.filter(v => {
+    if(placeId && v.placeId !== placeId) return false;
+    if(month && monthKey(new Date(v.timestamp)) !== month) return false;
+    return true;
+  });
+}
+
+/* ---------- Overview / dashboard ---------- */
+function renderOverview(){
+  if(!$('overviewMonth').value) $('overviewMonth').value = monthKey(new Date());
+  const om = $('overviewMonth').value || monthKey(new Date());
+  const monthVisits = visits.filter(v => monthKey(new Date(v.timestamp)) === om);
+  const hours = monthVisits.reduce((s,v) => s + (v.hours || 0), 0);
+  const fee = monthVisits.reduce((s,v) => s + (v.fee || 0), 0);
+  $('ovHours').textContent = hours ? hours.toLocaleString('en-US') : '0';
+  $('ovFee').textContent = fee ? fee.toLocaleString('en-US') : '0';
+  $('ovCount').textContent = monthVisits.length;
+
+  const now = new Date();
+  const monthsArr = [];
+  for(let i = 5; i >= 0; i--) monthsArr.push(monthKey(new Date(now.getFullYear(), now.getMonth() - i, 1)));
+  const totals = monthsArr.map(mk => visits.filter(v => monthKey(new Date(v.timestamp)) === mk).reduce((s,v) => s + (v.fee || 0), 0));
+  const max = Math.max(1, ...totals);
+  $('ovChart').innerHTML = monthsArr.map((mk,i) => {
+    const pct = Math.round(totals[i] / max * 100);
+    return `<div class="bar-row"><span class="bar-label">${monthLabel(mk).split(' ')[0]}</span><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div><span class="bar-val">${totals[i] ? totals[i].toLocaleString('en-US') : '0'}</span></div>`;
+  }).join('');
+}
+
+/* ---------- Export ---------- */
+function downloadBlob(content, type, filename){
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+$('exportCsvBtn').onclick = () => {
+  const filtered = getFilteredVisits().slice().sort((a,b) => new Date(a.timestamp) - new Date(b.timestamp));
+  const header = ['ວັນທີ','ສະຖານທີ່','ຊົ່ວໂມງ','ຄ່າຮຽນ','ປະເພດ','ໝາຍເຫດ'];
+  const rows = filtered.map(v => [
+    shortDate(new Date(v.timestamp)),
+    v.placeName || '',
+    v.hours != null ? v.hours : '',
+    v.fee != null ? v.fee : '',
+    v.sessionType === 'group' ? 'ກຸ່ມ' : 'ຕົວຕໍ່ຕົວ',
+    v.note || ''
+  ]);
+  const csv = '\uFEFF' + [header, ...rows].map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  downloadBlob(csv, 'text/csv;charset=utf-8', `visits_${todayKey(new Date())}.csv`);
+};
+
+$('exportJsonBtn').onclick = () => {
+  const data = { places, visits, exportedAt: new Date().toISOString() };
+  downloadBlob(JSON.stringify(data, null, 2), 'application/json', `tlog_backup_${todayKey(new Date())}.json`);
+};
+
+$('importJsonBtn').onclick = () => $('importFileInput').click();
+$('importFileInput').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  if(!file) return;
+  try{
+    const text = await file.text();
+    const data = JSON.parse(text);
+    if(!Array.isArray(data.places) || !Array.isArray(data.visits)) throw new Error('invalid format');
+    const ok = confirm(`ນຳເຂົ້າຂໍ້ມູນ: ${data.places.length} ສະຖານທີ່, ${data.visits.length} ບັນທຶກ.\nຈະທັບຂໍ້ມູນປັດຈຸບັນທັງໝົດ. ດຳເນີນການຕໍ່ບໍ?`);
+    if(!ok){ e.target.value = ''; return; }
+    places = data.places;
+    visits = data.visits;
+    await savePlaces();
+    await saveVisits();
+    populateFilters();
+    renderPlaces();
+    renderAccordion();
+    renderOverview();
+    alert('ນຳເຂົ້າຂໍ້ມູນສຳເລັດ');
+  }catch(err){
+    console.error('import failed', err);
+    alert('ໄຟລ໌ບໍ່ຖືກຕ້ອງ ຫຼືເປັນຮູບແບບອື່ນ');
+  }
+  e.target.value = '';
+});
+
+/* ---------- Visits accordion ---------- */
+function visitFieldsRow(v){
+  const fields = [shortDate(new Date(v.timestamp))];
+  fields.push(v.hours ? `${v.hours} ຊົ່ວໂມງ` : '—');
+  fields.push(v.fee ? `${v.fee.toLocaleString('en-US')} ກີບ` : '—');
+  return fields.map(f => `<span class="ve-field">${escapeHtml(String(f))}</span>`).join('<span class="ve-sep">·</span>');
+}
+
+function toggleAccordion(placeId){
+  if(expandedPlaces.has(placeId)) expandedPlaces.delete(placeId);
+  else expandedPlaces.add(placeId);
+  renderAccordion();
+}
+
+function renderAccordion(){
+  const wrap = $('visitAccordion');
+  const empty = $('visitEmpty');
+  const placeIdFilter = $('filterPlace').value;
+  const filteredVisits = getFilteredVisits();
+  const placesToShow = placeIdFilter ? places.filter(p => p.id === placeIdFilter) : places;
+
+  if(places.length === 0){
+    wrap.innerHTML = '';
+    empty.textContent = 'ຍັງບໍ່ມີສະຖານທີ່ — ເພີ່ມສະຖານທີ່ກ່ອນເພື່ອເລີ່ມບັນທຶກ';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  wrap.innerHTML = placesToShow.map(p => {
+    const pVisits = filteredVisits.filter(v => v.placeId === p.id && !v.archived)
+      .sort((a,b) => new Date(b.timestamp) - new Date(a.timestamp));
+    const isOpen = expandedPlaces.has(p.id);
+    const totalFee = pVisits.reduce((sum, v) => sum + (v.fee || 0), 0);
+    const rows = pVisits.length
+      ? pVisits.map(v => `
+          <div class="visit-entry ${v.sessionType === 'group' ? 'group' : ''}" onclick="openVisitSheet('${p.id}','${v.id}')">
+            <div>
+              <div class="ve-row">${visitFieldsRow(v)}</div>
+              ${v.note ? `<div class="ve-note">${escapeHtml(v.note)}</div>` : ''}
+              ${v.sessionType === 'group' ? `<div class="ve-note" style="color:var(--accent);">👥 ຮຽນເປັນກຸ່ມ</div>` : ''}
+            </div>
+            <div class="ve-arrow">›</div>
+          </div>
+        `).join('')
+      : '<div class="no-visits">ຍັງບໍ່ມີການບັນທຶກສຳລັບສະຖານທີ່ນີ້ (ຕາມການກັ່ນຕອງ)</div>';
+
+    return `
+    <div class="place-acc ${isOpen ? 'open' : ''}" data-place-id="${p.id}">
+      <div class="place-acc-header" onclick="toggleAccordion('${p.id}')">
+        <div class="pah-left">
+          <span class="pin">📍</span>
+          <div>
+            <div class="pname">${escapeHtml(p.name)}</div>
+            <div class="pcount">${pVisits.length} ຄັ້ງ${totalFee ? ' · ລວມ: ' + totalFee.toLocaleString('en-US') + ' ກີບ' : ''}</div>
+          </div>
+        </div>
+        <span class="chevron">▾</span>
+      </div>
+      <div class="place-acc-panel">
+        <div class="place-acc-panel-inner">
+          ${rows}
+          <button class="secondary" style="margin-top:2px;" onclick="event.stopPropagation(); openVisitSheet('${p.id}', null)">+ ບັນທຶກການມາໃໝ່</button>
+          <button class="secondary bill-btn" style="margin-top:8px;" onclick="event.stopPropagation(); openBillSheet('${p.id}')">🧾 ບັນທຶກຮູບບິນ (ແຈ້ງຄ່າຮຽນ)</button>
+          <button class="secondary crimson" style="margin-top:8px;" onclick="event.stopPropagation(); resetPlaceVisits('${p.id}')">🔄 ລ້າງບັນທຶກ (ເລີ່ມເດືອນໃໝ່)</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ---------- Bill (ບິນແຈ້ງຄ່າຮຽນ) ---------- */
+const FULL_MONTHS = ["ມັງກອນ","ກຸມພາ","ມີນາ","ເມສາ","ພຶດສະພາ","ມິຖຸນາ","ກໍລະກົດ","ສິງຫາ","ກັນຍາ","ຕຸລາ","ພະຈິກ","ທັນວາ"];
+function billMonthLabel(mk){
+  const [y,m] = mk.split('-').map(Number);
+  return `ເດືອນ${FULL_MONTHS[m-1]} ${y}`;
+}
+let billPlaceId = null;
+let billCanvas = null;
+let billRenderTimer = null;
+let billQrImg = null;
+
+function loadBillProfile(){
+  let p = {};
+  try{ p = JSON.parse(localStorage.getItem('tlog_bill_profile')) || {}; }catch(e){ p = {}; }
+  return {
+    teacher: p.teacher != null ? p.teacher : 'ທອງທິບ ແກ້ວອຸດົມ',
+    phone: p.phone || '',
+    pay: p.pay || '',
+    qr: p.qr || ''
+  };
+}
+function saveBillProfile(){
+  const prof = loadBillProfile();
+  prof.teacher = $('billTeacher').value.trim();
+  prof.phone = $('billPhone').value.trim();
+  prof.pay = $('billPay').value.trim();
+  try{ localStorage.setItem('tlog_bill_profile', JSON.stringify(prof)); }
+  catch(e){ console.error('save bill profile failed', e); }
+}
+function setBillQr(dataUrl){
+  const prof = loadBillProfile();
+  prof.qr = dataUrl || '';
+  try{ localStorage.setItem('tlog_bill_profile', JSON.stringify(prof)); }
+  catch(e){ alert('ບັນທຶກຮູບ QR ບໍ່ໄດ້ — ຮູບອາດໃຫຍ່ເກີນໄປ'); return; }
+  loadBillQrImage();
+}
+function loadBillQrImage(){
+  const prof = loadBillProfile();
+  const thumb = $('billQrThumb');
+  if(!prof.qr){
+    billQrImg = null;
+    thumb.style.display = 'none';
+    $('billQrRemoveBtn').style.display = 'none';
+    $('billQrPickBtn').textContent = '📷 ເລືອກຮູບ QR';
+    scheduleBillRender();
+    return;
+  }
+  const img = new Image();
+  img.onload = () => { billQrImg = img; scheduleBillRender(); };
+  img.onerror = () => { billQrImg = null; scheduleBillRender(); };
+  img.src = prof.qr;
+  thumb.src = prof.qr;
+  thumb.style.display = 'block';
+  $('billQrRemoveBtn').style.display = 'block';
+  $('billQrPickBtn').textContent = '📷 ປ່ຽນຮູບ QR';
+}
+
+function billPeriodsFor(placeId){
+  const pv = visits.filter(v => v.placeId === placeId);
+  return Array.from(new Set(pv.map(v => monthKey(new Date(v.timestamp))))).sort().reverse();
+}
+function billVisitsFor(placeId, period){
+  let list = visits.filter(v => v.placeId === placeId);
+  if(period === 'current') list = list.filter(v => !v.archived);
+  else list = list.filter(v => monthKey(new Date(v.timestamp)) === period);
+  return list.sort((a,b) => new Date(a.timestamp) - new Date(b.timestamp));
+}
+function billPeriodLabel(period, list){
+  if(period !== 'current') return 'ປະຈຳ' + billMonthLabel(period);
+  if(list.length === 0) return 'ລາຍການປັດຈຸບັນ';
+  const months = new Set(list.map(v => monthKey(new Date(v.timestamp))));
+  if(months.size === 1) return 'ປະຈຳ' + billMonthLabel([...months][0]);
+  return `${shortDate(new Date(list[0].timestamp))} – ${shortDate(new Date(list[list.length-1].timestamp))}`;
+}
+
+function openBillSheet(placeId){
+  const place = places.find(p => p.id === placeId);
+  if(!place) return;
+  billPlaceId = placeId;
+  const prof = loadBillProfile();
+  $('billTitle').textContent = '🧾 ບິນແຈ້ງຄ່າຮຽນ — ' + place.name;
+  $('billTo').value = place.billTo || place.name;
+  $('billTeacher').value = prof.teacher;
+  $('billPhone').value = prof.phone;
+  $('billPay').value = prof.pay;
+  $('billNote').value = '';
+
+  const months = billPeriodsFor(placeId);
+  const sel = $('billPeriod');
+  sel.innerHTML = `<option value="current">ລາຍການປັດຈຸບັນ (ທີ່ຍັງບໍ່ລ້າງ)</option>` +
+    months.map(m => `<option value="${m}">${billMonthLabel(m)}</option>`).join('');
+  const fm = $('filterMonth').value;
+  sel.value = (fm && months.includes(fm)) ? fm : 'current';
+
+  $('billShareBtn').style.display = (navigator.canShare && window.File) ? 'block' : 'none';
+  $('billPreviewWrap').innerHTML = '<div class="empty">ກຳລັງສ້າງບິນ...</div>';
+  $('billOverlay').classList.add('open');
+  loadBillQrImage();
+  renderBillPreview();
+}
+$('closeBillSheet').onclick = () => $('billOverlay').classList.remove('open');
+
+['billPeriod','billTo','billTeacher','billPhone','billPay','billNote'].forEach(id => {
+  $(id).addEventListener('input', scheduleBillRender);
+  $(id).addEventListener('change', scheduleBillRender);
+});
+['billTeacher','billPhone','billPay'].forEach(id => $(id).addEventListener('change', saveBillProfile));
+
+$('billQrPickBtn').onclick = () => $('billQrInput').click();
+$('billQrRemoveBtn').onclick = () => { if(confirm('ລຶບຮູບ QR ອອກຈາກບິນບໍ?')) setBillQr(''); };
+$('billQrInput').addEventListener('change', e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if(!file) return;
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    const max = 600;
+    const s = Math.min(1, max / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * s);
+    c.height = Math.round(img.height * s);
+    const cx = c.getContext('2d');
+    cx.fillStyle = '#fff'; cx.fillRect(0,0,c.width,c.height);
+    cx.drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url);
+    setBillQr(c.toDataURL('image/jpeg', 0.9));
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); alert('ເປີດຮູບນີ້ບໍ່ໄດ້'); };
+  img.src = url;
+});
+
+function scheduleBillRender(){
+  if(!$('billOverlay').classList.contains('open')) return;
+  clearTimeout(billRenderTimer);
+  billRenderTimer = setTimeout(renderBillPreview, 250);
+}
+
+async function ensureBillFonts(){
+  if(!document.fonts || !document.fonts.load) return;
+  try{
+    await Promise.race([
+      Promise.all([
+        document.fonts.load("800 40px 'Noto Sans Lao'", 'ບິນ'),
+        document.fonts.load("700 40px 'Noto Sans Lao'", 'ບິນ'),
+        document.fonts.load("400 40px 'Noto Sans Lao'", 'ບິນ'),
+        document.fonts.load("700 40px 'Space Mono'", '0123'),
+        document.fonts.load("400 40px 'Space Mono'", '0123')
+      ]),
+      new Promise(r => setTimeout(r, 3000))
+    ]);
+  }catch(e){}
+}
+
+function billFont(weight, size, mono){
+  return `${weight} ${size}px ` + (mono ? "'Space Mono', monospace" : "'Noto Sans Lao', 'Phetsarath OT', sans-serif");
+}
+function billTokens(text){
+  if(window.Intl && Intl.Segmenter){
+    try{ return Array.from(new Intl.Segmenter('lo', { granularity:'word' }).segment(text), s => s.segment); }
+    catch(e){}
+  }
+  return text.split(/(\s+)/);
+}
+function billGraphemes(text){
+  if(window.Intl && Intl.Segmenter){
+    try{ return Array.from(new Intl.Segmenter('lo', { granularity:'grapheme' }).segment(text), s => s.segment); }
+    catch(e){}
+  }
+  return Array.from(text);
+}
+function wrapBillText(ctx, text, maxW){
+  const lines = [];
+  String(text).split('\n').forEach(para => {
+    let line = '';
+    billTokens(para).forEach(tok => {
+      if(ctx.measureText(line + tok).width <= maxW){ line += tok; return; }
+      if(line.trim()){ lines.push(line.trimEnd()); line = ''; }
+      tok = tok.trimStart();
+      if(ctx.measureText(tok).width <= maxW){ line = tok; return; }
+      billGraphemes(tok).forEach(g => {
+        if(ctx.measureText(line + g).width > maxW && line){ lines.push(line); line = ''; }
+        line += g;
+      });
+    });
+    lines.push(line);
+  });
+  return lines;
+}
+function billRoundRect(ctx, x, y, w, h, r){
+  ctx.beginPath();
+  if(ctx.roundRect) ctx.roundRect(x, y, w, h, r);
+  else ctx.rect(x, y, w, h);
+  ctx.fill();
+}
+function fmtNum(n){
+  return Number(Math.round(n * 100) / 100).toLocaleString('en-US');
+}
+
+function drawBill(d){
+  const W = 1080, P = 64;
+  const NAVY = '#0E2A47', ORANGE = '#E2662A', SOFT = '#4A6A87', LINE = '#D5E0EB';
+  const c = document.createElement('canvas');
+  c.width = W; c.height = 5000;
+  const ctx = c.getContext('2d');
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, W, c.height);
+
+  // Header band
+  const HH = 260;
+  ctx.fillStyle = NAVY;
+  ctx.fillRect(0, 0, W, HH);
+  ctx.strokeStyle = ORANGE; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(28, 62); ctx.lineTo(28, 28); ctx.lineTo(62, 28); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(W-28, HH-62); ctx.lineTo(W-28, HH-28); ctx.lineTo(W-62, HH-28); ctx.stroke();
+
+  ctx.fillStyle = ORANGE;
+  ctx.font = billFont(700, 22, true);
+  ctx.fillText('GPS FIELD LOG · TUITION BILL', P, 88);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = 'rgba(234,244,255,0.75)';
+  ctx.font = billFont(400, 24, true);
+  ctx.fillText(d.issued, W - P, 88);
+  ctx.textAlign = 'left';
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = billFont(800, 64);
+  ctx.fillText('ໃບແຈ້ງຄ່າຮຽນ', P, 172);
+  ctx.fillStyle = 'rgba(234,244,255,0.78)';
+  ctx.font = billFont(500, 32);
+  ctx.fillText(d.periodLabel, P, 224);
+
+  let y = HH + 60;
+
+  // Billed to
+  ctx.fillStyle = SOFT;
+  ctx.font = billFont(400, 26);
+  ctx.fillText('ຜູ້ຮຽນ / ຜູ້ປົກຄອງ', P, y);
+  y += 52;
+  ctx.fillStyle = NAVY;
+  ctx.font = billFont(700, 42);
+  wrapBillText(ctx, d.toName || '-', W - 2*P).forEach(line => { ctx.fillText(line, P, y); y += 56; });
+  y += 4;
+
+  // Table header
+  const colNo = P + 14, colDate = P + 80, colType = P + 330, colHours = P + 720, colFee = W - P - 16;
+  ctx.fillStyle = '#EAF1F8';
+  ctx.fillRect(P, y, W - 2*P, 64);
+  ctx.fillStyle = SOFT;
+  ctx.font = billFont(700, 25);
+  ctx.fillText('#', colNo, y + 42);
+  ctx.fillText('ວັນທີ', colDate, y + 42);
+  ctx.fillText('ປະເພດ', colType, y + 42);
+  ctx.textAlign = 'right';
+  ctx.fillText('ຊົ່ວໂມງ', colHours, y + 42);
+  ctx.fillText('ຄ່າຮຽນ (ກີບ)', colFee, y + 42);
+  ctx.textAlign = 'left';
+  y += 64;
+
+  if(d.rows.length === 0){
+    ctx.fillStyle = SOFT;
+    ctx.font = billFont(400, 28);
+    ctx.textAlign = 'center';
+    ctx.fillText('ບໍ່ມີລາຍການໃນຊ່ວງເວລານີ້', W/2, y + 60);
+    ctx.textAlign = 'left';
+    y += 100;
+  } else {
+    const RH = 64;
+    d.rows.forEach((r, i) => {
+      if(i % 2 === 1){ ctx.fillStyle = '#F6F9FC'; ctx.fillRect(P, y, W - 2*P, RH); }
+      ctx.fillStyle = LINE; ctx.fillRect(P, y + RH - 1, W - 2*P, 1);
+      ctx.fillStyle = SOFT; ctx.font = billFont(400, 26, true);
+      ctx.fillText(String(i+1), colNo, y + 42);
+      ctx.fillStyle = NAVY; ctx.font = billFont(400, 28, true);
+      ctx.fillText(r.date, colDate, y + 42);
+      ctx.fillStyle = r.group ? ORANGE : NAVY; ctx.font = billFont(500, 27);
+      ctx.fillText(r.group ? 'ກຸ່ມ' : 'ຕົວຕໍ່ຕົວ', colType, y + 42);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = NAVY; ctx.font = billFont(400, 28, true);
+      ctx.fillText(r.hours != null ? fmtNum(r.hours) : '—', colHours, y + 42);
+      ctx.font = billFont(700, 28, true);
+      ctx.fillText(r.fee != null ? fmtNum(r.fee) : '—', colFee, y + 42);
+      ctx.textAlign = 'left';
+      y += RH;
+    });
+  }
+
+  // Summary
+  y += 50;
+  ctx.fillStyle = SOFT;
+  ctx.font = billFont(500, 28);
+  ctx.textAlign = 'right';
+  ctx.fillText(`ລວມ ${d.rows.length} ຄັ້ງ` + (d.totalHours ? ` · ${fmtNum(d.totalHours)} ຊົ່ວໂມງ` : ''), W - P, y);
+  ctx.textAlign = 'left';
+  y += 30;
+
+  // Total box
+  ctx.fillStyle = ORANGE;
+  billRoundRect(ctx, P, y, W - 2*P, 140, 14);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = billFont(700, 32);
+  ctx.fillText('ລວມເປັນເງິນທັງໝົດ', P + 32, y + 84);
+  ctx.textAlign = 'right';
+  ctx.font = billFont(700, 54, true);
+  ctx.fillText(`${fmtNum(d.totalFee)} ₭`, W - P - 32, y + 90);
+  ctx.textAlign = 'left';
+  y += 140 + 56;
+
+  // Note
+  if(d.note){
+    ctx.fillStyle = NAVY;
+    ctx.font = billFont(500, 28);
+    wrapBillText(ctx, '📌 ' + d.note, W - 2*P).forEach(line => { ctx.fillText(line, P, y); y += 42; });
+    y += 18;
+  }
+
+  // Payment
+  if(d.pay || d.qr){
+    ctx.fillStyle = NAVY;
+    ctx.font = billFont(700, 30);
+    ctx.fillText('ຊ່ອງທາງຊຳລະເງິນ', P, y);
+    y += 50;
+    if(d.pay){
+      ctx.font = billFont(400, 28);
+      ctx.fillStyle = NAVY;
+      wrapBillText(ctx, d.pay, W - 2*P).forEach(line => { ctx.fillText(line, P, y); y += 42; });
+      y += 12;
+    }
+    if(d.qr){
+      const box = 380;
+      const s = Math.min(box / d.qr.width, box / d.qr.height);
+      const w = d.qr.width * s, h = d.qr.height * s;
+      const x = (W - w) / 2;
+      ctx.fillStyle = LINE;
+      ctx.fillRect(x - 10, y - 10, w + 20, h + 20);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(x - 8, y - 8, w + 16, h + 16);
+      ctx.drawImage(d.qr, x, y, w, h);
+      y += h + 40;
+    }
+  }
+
+  // Footer
+  y += 10;
+  ctx.strokeStyle = LINE; ctx.lineWidth = 2; ctx.setLineDash([10, 8]);
+  ctx.beginPath(); ctx.moveTo(P, y); ctx.lineTo(W - P, y); ctx.stroke();
+  ctx.setLineDash([]);
+  y += 60;
+  if(d.teacher){
+    ctx.fillStyle = NAVY;
+    ctx.font = billFont(700, 32);
+    ctx.fillText('ຄູສອນ: ' + d.teacher, P, y);
+    y += 48;
+  }
+  if(d.phone){
+    ctx.fillStyle = SOFT;
+    ctx.font = billFont(400, 28);
+    ctx.fillText('ໂທ: ' + d.phone, P, y);
+    y += 46;
+  }
+  y += 10;
+  ctx.fillStyle = ORANGE;
+  ctx.font = billFont(600, 30);
+  ctx.textAlign = 'center';
+  ctx.fillText('ຂອບໃຈທີ່ໄວ້ວາງໃຈ 🙏', W/2, y + 20);
+  ctx.textAlign = 'left';
+  y += 70;
+  ctx.fillStyle = NAVY;
+  ctx.fillRect(0, y, W, 14);
+  y += 14;
+
+  const out = document.createElement('canvas');
+  out.width = W; out.height = y;
+  out.getContext('2d').drawImage(c, 0, 0);
+  return out;
+}
+
+async function renderBillPreview(){
+  if(!billPlaceId) return;
+  await ensureBillFonts();
+  const period = $('billPeriod').value || 'current';
+  const list = billVisitsFor(billPlaceId, period);
+  const rows = list.map(v => ({
+    date: shortDate(new Date(v.timestamp)),
+    group: v.sessionType === 'group',
+    hours: v.hours != null && v.hours !== '' ? Number(v.hours) : null,
+    fee: v.fee != null && v.fee !== '' ? Number(v.fee) : null
+  }));
+  billCanvas = drawBill({
+    toName: $('billTo').value.trim(),
+    periodLabel: billPeriodLabel(period, list),
+    issued: 'ອອກບິນ ' + shortDate(new Date()),
+    rows,
+    totalHours: rows.reduce((s,r) => s + (r.hours || 0), 0),
+    totalFee: rows.reduce((s,r) => s + (r.fee || 0), 0),
+    teacher: $('billTeacher').value.trim(),
+    phone: $('billPhone').value.trim(),
+    pay: $('billPay').value.trim(),
+    note: $('billNote').value.trim(),
+    qr: billQrImg
+  });
+  const img = new Image();
+  img.alt = 'ຕົວຢ່າງບິນ';
+  img.src = billCanvas.toDataURL('image/png');
+  const wrap = $('billPreviewWrap');
+  wrap.innerHTML = '';
+  wrap.appendChild(img);
+}
+
+function billFileName(){
+  const place = places.find(p => p.id === billPlaceId);
+  const name = (($('billTo').value.trim()) || (place ? place.name : 'bill')).replace(/[\\/:*?"<>|\s]+/g, '_');
+  const period = $('billPeriod').value === 'current' ? todayKey(new Date()) : $('billPeriod').value;
+  return `ບິນ_${name}_${period}.png`;
+}
+function billToBlob(){
+  return new Promise(resolve => billCanvas.toBlob(resolve, 'image/png'));
+}
+function rememberBillTo(){
+  const place = places.find(p => p.id === billPlaceId);
+  const v = $('billTo').value.trim();
+  if(place && v && place.billTo !== v){ place.billTo = v; savePlaces(); }
+  saveBillProfile();
+}
+
+$('billSaveBtn').onclick = async () => {
+  await renderBillPreview();
+  if(!billCanvas) return;
+  rememberBillTo();
+  const blob = await billToBlob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = billFileName();
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  const btn = $('billSaveBtn');
+  btn.textContent = '✓ ບັນທຶກຮູບແລ້ວ (ເບິ່ງໃນ Downloads)';
+  setTimeout(() => { btn.textContent = '⬇ ບັນທຶກຮູບບິນ'; }, 2500);
+};
+
+$('billShareBtn').onclick = async () => {
+  await renderBillPreview();
+  if(!billCanvas) return;
+  rememberBillTo();
+  const blob = await billToBlob();
+  const file = new File([blob], billFileName(), { type:'image/png' });
+  if(navigator.canShare && navigator.canShare({ files:[file] })){
+    try{ await navigator.share({ files:[file], title:'ບິນແຈ້ງຄ່າຮຽນ' }); }
+    catch(e){ if(e.name !== 'AbortError') alert('ແບ່ງປັນບໍ່ສຳເລັດ — ລອງກົດ "ບັນທຶກຮູບບິນ" ແທນ'); }
+  } else {
+    alert('ອຸປະກອນນີ້ແບ່ງປັນຮູບໂດຍກົງບໍ່ໄດ້ — ກະລຸນາກົດ "ບັນທຶກຮູບບິນ" ແລ້ວສົ່ງຮູບເອງ');
+  }
+};
+
+/* ---------- Auto check-in logic ---------- */
+async function logVisitIfNeeded(lat, lng){
+  const today = todayKey(new Date());
+  const now = new Date();
+  const todayDow = now.getDay();
+  let logged = false;
+  for(const p of places){
+    const allowedDays = (p.activeDays && p.activeDays.length) ? p.activeDays : [0,1,2,3,4,5,6];
+    if(!allowedDays.includes(todayDow)) continue;
+    const d = haversine(lat, lng, p.lat, p.lng);
+    if(d <= p.radius){
+      if(p.lastLoggedDate !== today){
+        p.lastLoggedDate = today;
+        visits.push({
+          id: 'v_' + Date.now() + '_' + p.id,
+          placeId: p.id,
+          placeName: p.name,
+          timestamp: now.toISOString(),
+          hours: (p.template && p.template.hours) || null,
+          fee: (p.template && p.template.fee) || null,
+          note: '',
+          sessionType: 'individual'
+        });
+        expandedPlaces.add(p.id);
+        logged = true;
+        notifyCheckin(p.name);
+      }
+    }
+  }
+  if(logged){
+    await savePlaces();
+    await saveVisits();
+    populateFilters();
+    renderPlaces();
+    renderAccordion();
+    renderOverview();
+  }
+  return logged;
+}
+
+$('checkNowBtn').onclick = async () => {
+  if(!navigator.geolocation){ alert('ອຸປະກອນນີ້ບໍ່ຮອງຮັບ GPS'); return; }
+  await ensureNotifPermission();
+  updateNotifStatusText();
+  $('statusText').textContent = 'ກຳລັງກວດຕຳແໜ່ງ...';
+  navigator.geolocation.getCurrentPosition(async pos => {
+    const logged = await logVisitIfNeeded(pos.coords.latitude, pos.coords.longitude);
+    $('statusText').textContent = logged ? '✓ ບັນທຶກການມາຮອດແລ້ວ! ແກ້ໄຂໄດ້ໃນ "ສະແຕມການສອນ"' : 'ບໍ່ຢູ່ໃນຂອບເຂດສະຖານທີ່ໃດ';
+  }, err => {
+    $('statusText').textContent = geoErrorMessage(err);
+  }, { enableHighAccuracy:true, timeout:10000 });
+};
+
+$('trackToggleBtn').onclick = async () => {
+  if(watchId === null){
+    if(!navigator.geolocation){ alert('ອຸປະກອນນີ້ບໍ່ຮອງຮັບ GPS'); return; }
+    await ensureNotifPermission();
+    updateNotifStatusText();
+    watchId = navigator.geolocation.watchPosition(async pos => {
+      const logged = await logVisitIfNeeded(pos.coords.latitude, pos.coords.longitude);
+      $('statusText').textContent = (logged ? '✓ ບັນທຶກໃໝ່! ' : '') + 'ກຳລັງຕິດຕາມ · ອັບເດດລ່າສຸດ ' + new Date().toLocaleTimeString();
+    }, err => {
+      $('statusText').textContent = geoErrorMessage(err);
+    }, { enableHighAccuracy:true, maximumAge:15000, timeout:20000 });
+    $('trackToggleBtn').textContent = 'ປິດການຕິດຕາມຕຳແໜ່ງ';
+    $('statusText').classList.add('live');
+    $('statusText').textContent = 'ກຳລັງຕິດຕາມຕຳແໜ່ງ...';
+  } else {
+    navigator.geolocation.clearWatch(watchId);
+    watchId = null;
+    $('trackToggleBtn').textContent = 'ເປີດການຕິດຕາມຕຳແໜ່ງ';
+    $('statusText').classList.remove('live');
+    $('statusText').textContent = 'ຢຸດການຕິດຕາມແລ້ວ';
+  }
+};
+
+loadData();
+
+if('serviceWorker' in navigator){
+  let hadController = !!navigator.serviceWorker.controller;
+  let reloadedForUpdate = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if(!hadController){ hadController = true; return; }
+    if(reloadedForUpdate) return;
+    reloadedForUpdate = true;
+    location.reload();
+  });
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('service-worker.js', { updateViaCache:'none' })
+      .then(reg => reg.update().catch(() => {}))
+      .catch(e => console.error('SW register failed', e));
+  });
+}
+</script>
+</body>
+</html>
