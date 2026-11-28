@@ -1399,15 +1399,7 @@ function saveBillProfile(){
   try{ localStorage.setItem('tlog_bill_profile', JSON.stringify(prof)); }
   catch(e){ console.error('save bill profile failed', e); }
 }
-// QR ໂອນເງິນ (LAPNet LAO QR) ຝັງໄວ້ໃນແອັບ — ອອກບິນທຸກໃບຈະມີ QR ນີ້
-const BILL_QR_SRC = 'qr-lapnet.jpg';
-function loadBillQrImage(){
-  if(billQrImg){ scheduleBillRender(); return; }
-  const img = new Image();
-  img.onload = () => { billQrImg = img; scheduleBillRender(); };
-  img.onerror = () => { billQrImg = null; scheduleBillRender(); };
-  img.src = BILL_QR_SRC;
-}
+function loadBillQrImage(){ billQrImg = null; }
 
 function billPeriodsFor(placeId){
   const pv = visits.filter(v => v.placeId === placeId);
@@ -1726,7 +1718,7 @@ async function renderBillPreview(){
     phone: $('billPhone').value.trim(),
     pay: $('billPay').value.trim(),
     note: $('billNote').value.trim(),
-    qr: billQrImg
+    qr: null
   });
   const img = new Image();
   img.alt = 'ຕົວຢ່າງບິນ';
