@@ -439,6 +439,16 @@
     font-family:'Space Mono',monospace;
   }
   button.bill-btn{ border-color:var(--accent); color:var(--accent); }
+  .bill-card{ border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:8px; padding:12px; margin-bottom:14px; background:var(--input-bg); }
+  .bill-card-head{ display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:6px; }
+  .bill-card-name{ font-weight:700; font-size:16px; }
+  .bill-card-sum{ font-family:'Space Mono',monospace; font-size:12px; color:var(--ink-soft); text-align:right; }
+  .bill-card-hint{ font-size:12px; color:var(--ink-soft); margin-bottom:6px; }
+  .bill-card .day-chips{ margin-bottom:8px; }
+  .bill-card .day-chip.off{ text-decoration:line-through; opacity:0.55; }
+  .bill-card img{ width:100%; height:auto; display:block; border-radius:4px; box-shadow:0 2px 10px rgba(0,0,0,0.12); margin-bottom:8px; }
+  .bill-card .btn-row{ display:flex; gap:8px; }
+  .bill-card .btn-row button{ margin-top:0; flex:1; }
   .bill-preview-wrap{
     border:1px solid var(--line);
     border-radius:6px;
@@ -651,10 +661,6 @@
           <button type="button" class="day-chip" data-mode="split">ຄ່າຮຽນທີ່ບັນທຶກ = ລວມທັງກຸ່ມ (ແບ່ງເທົ່າກັນ)</button>
         </div>
       </div>
-      <div class="field">
-        <label>ເບິ່ງຕົວຢ່າງບິນຂອງ</label>
-        <select id="billPreviewStudent"></select>
-      </div>
     </div>
     <div class="row2">
       <div class="field">
@@ -674,8 +680,8 @@
       <label>ໝາຍເຫດໃນບິນ (ຖ້າມີ)</label>
       <input type="text" id="billNote" placeholder="ເຊັ່ນ: ກະລຸນາຊຳລະພາຍໃນວັນທີ 5">
     </div>
-    <label>ຕົວຢ່າງບິນ</label>
-    <div class="bill-preview-wrap" id="billPreviewWrap"><div class="empty">ກຳລັງສ້າງບິນ...</div></div>
+    <label id="billCardsLabel">ບິນ</label>
+    <div id="billCards"><div class="bill-preview-wrap"><div class="empty">ກຳລັງສ້າງບິນ...</div></div></div>
     <button class="primary" id="billSaveBtn">⬇ ບັນທຶກຮູບບິນ</button>
     <button class="secondary" id="billShareBtn" style="display:none;">📤 ແບ່ງປັນບິນ (WhatsApp / Messenger...)</button>
     <div class="sheet-close" id="closeBillSheet">ປິດ</div>
@@ -1490,13 +1496,14 @@ function openBillSheet(placeId){
   $('billToField').style.display = multi ? 'none' : 'block';
   if(multi){
     $('billMultiInfo').textContent = `ແຍກເປັນ ${billStudents.length} ບິນ — ຄົນລະ 1 ບິນ`;
-    $('billPreviewStudent').innerHTML = billStudents.map((n,i) => `<option value="${i}">${escapeHtml(n)}</option>`).join('');
     setBillFeeMode(place.billFeeMode || 'each');
   }
-  $('billSaveBtn').textContent = multi ? `⬇ ບັນທຶກ ${billStudents.length} ບິນ (ຄົນລະບິນ)` : '⬇ ບັນທຶກຮູບບິນ';
-  $('billShareBtn').textContent = multi ? `📤 ແບ່ງປັນ ${billStudents.length} ບິນ (WhatsApp / Messenger...)` : '📤 ແບ່ງປັນບິນ (WhatsApp / Messenger...)';
-  $('billShareBtn').style.display = (navigator.canShare && window.File) ? 'block' : 'none';
-  $('billPreviewWrap').innerHTML = '<div class="empty">ກຳລັງສ້າງບິນ...</div>';
+  $('billCardsLabel').textContent = multi ? `ບິນຂອງແຕ່ລະຄົນ (${billStudents.length} ບິນ) — ກົດວັນທີເພື່ອໝາຍມື້ທີ່ຂາດ` : 'ບິນ — ກົດວັນທີເພື່ອໝາຍມື້ທີ່ຂາດ';
+  $('billSaveBtn').textContent = `⬇ ບັນທຶກທັງໝົດ ${billStudents.length} ບິນ`;
+  $('billShareBtn').textContent = `📤 ແບ່ງປັນທັງໝົດ ${billStudents.length} ບິນ`;
+  $('billSaveBtn').style.display = multi ? 'block' : 'none';
+  $('billShareBtn').style.display = (multi && canShareFiles()) ? 'block' : 'none';
+  $('billCards').innerHTML = '<div class="bill-preview-wrap"><div class="empty">ກຳລັງສ້າງບິນ...</div></div>';
   $('billOverlay').classList.add('open');
   loadBillQrImage();
   renderBillPreview();
@@ -1519,7 +1526,7 @@ $('billFeeModeChips').addEventListener('click', e => {
   if(place){ place.billFeeMode = chip.dataset.mode; savePlaces(); }
   scheduleBillRender();
 });
-['billPeriod','billTo','billTeacher','billPhone','billPay','billNote','billPreviewStudent'].forEach(id => {
+['billPeriod','billTo','billTeacher','billPhone','billPay','billNote'].forEach(id => {
   $(id).addEventListener('input', scheduleBillRender);
   $(id).addEventListener('change', scheduleBillRender);
 });
@@ -1769,22 +1776,48 @@ function drawBill(d){
   return out;
 }
 
-function billTargets(){
-  if(billStudents.length > 1) return billStudents.map(n => n);
-  return [$('billTo').value.trim()];
+function toast(msg){
+  let t = document.getElementById('tlogToast');
+  if(!t){
+    t = document.createElement('div');
+    t.id = 'tlogToast';
+    t.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#0E2A47;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:9999;box-shadow:0 4px 14px rgba(0,0,0,.3);transition:opacity .3s;max-width:90%;text-align:center;';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg; t.style.opacity = '1';
+  clearTimeout(t._h); t._h = setTimeout(() => { t.style.opacity = '0'; }, 2500);
 }
-function buildBillCanvas(toName){
+function canShareFiles(){
+  try{ return !!(navigator.canShare && window.File && navigator.canShare({ files:[new File([''], 'a.png', { type:'image/png' })] })); }
+  catch(e){ return false; }
+}
+// key = name used to remember absences; label = name printed on the bill
+function billTargets(){
+  const place = places.find(p => p.id === billPlaceId);
+  if(billStudents.length > 1) return billStudents.map(n => ({ key:n, label:n }));
+  const key = billStudents[0] || (place ? place.name : '');
+  return [{ key, label: $('billTo').value.trim() || key }];
+}
+function isAbsent(v, key){ return Array.isArray(v.absent) && v.absent.includes(key); }
+function presentCount(v){
+  if(billStudents.length <= 1) return 1;
+  return Math.max(1, billStudents.filter(n => !isAbsent(v, n)).length);
+}
+function billRowsFor(key){
   const period = $('billPeriod').value || 'current';
   const list = billVisitsFor(billPlaceId, period);
-  const divisor = (billStudents.length > 1 && getBillFeeMode() === 'split') ? billStudents.length : 1;
-  const rows = list.map(v => ({
+  const split = billStudents.length > 1 && getBillFeeMode() === 'split';
+  const rows = list.filter(v => !isAbsent(v, key)).map(v => ({
     date: shortDate(new Date(v.timestamp)),
-    group: v.sessionType === 'group',
     hours: v.hours != null && v.hours !== '' ? Number(v.hours) : null,
-    fee: v.fee != null && v.fee !== '' ? Math.round(Number(v.fee) / divisor) : null
+    fee: v.fee != null && v.fee !== '' ? Math.round(Number(v.fee) / (split ? presentCount(v) : 1)) : null
   }));
+  return { period, list, rows };
+}
+function buildBillCanvas(target){
+  const { period, list, rows } = billRowsFor(target.key);
   return drawBill({
-    toName,
+    toName: target.label,
     periodLabel: billPeriodLabel(period, list),
     issued: 'ອອກບິນ ' + shortDate(new Date()),
     rows,
@@ -1798,18 +1831,59 @@ function buildBillCanvas(toName){
   });
 }
 
+function renderBillCard(card, target){
+  const { list, rows } = billRowsFor(target.key);
+  const total = rows.reduce((s,r) => s + (r.fee || 0), 0);
+  card.innerHTML = `
+    <div class="bill-card-head">
+      <div class="bill-card-name">${escapeHtml(target.label || '-')}</div>
+      <div class="bill-card-sum">ມາ ${rows.length}/${list.length} ມື້<br><b>${fmtNum(total)} ₭</b></div>
+    </div>
+    ${list.length ? `<div class="bill-card-hint">ກົດວັນທີທີ່ຂາດ ເພື່ອບໍ່ໄລ່ເງິນມື້ນັ້ນ</div>` : ''}
+    <div class="day-chips"></div>
+    <img alt="ບິນ">
+    <div class="btn-row">
+      <button class="primary" type="button" data-act="save">⬇ ບັນທຶກ</button>
+      ${canShareFiles() ? '<button class="secondary" type="button" data-act="share">📤 ແຊ</button>' : ''}
+    </div>`;
+  const chips = card.querySelector('.day-chips');
+  list.forEach(v => {
+    const absent = isAbsent(v, target.key);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'day-chip' + (absent ? ' off' : ' active');
+    b.textContent = (absent ? '✕ ' : '✓ ') + shortDate(new Date(v.timestamp)).slice(0, 5);
+    b.onclick = () => {
+      const arr = Array.isArray(v.absent) ? v.absent.filter(n => n !== target.key) : [];
+      if(!absent) arr.push(target.key);
+      if(arr.length) v.absent = arr; else delete v.absent;
+      saveVisits();
+      // in split mode one absence changes everyone's share, so redraw all cards
+      if(billStudents.length > 1 && getBillFeeMode() === 'split') renderBillPreview();
+      else renderBillCard(card, target);
+    };
+    chips.appendChild(b);
+  });
+  card.querySelector('img').src = buildBillCanvas(target).toDataURL('image/png');
+  card.querySelector('[data-act="save"]').onclick = async () => {
+    rememberBillTo();
+    await downloadBillFiles([await billFileFor(target)]);
+  };
+  const sh = card.querySelector('[data-act="share"]');
+  if(sh) sh.onclick = async () => { rememberBillTo(); await shareBillFiles([await billFileFor(target)]); };
+}
+
 async function renderBillPreview(){
   if(!billPlaceId) return;
   await ensureBillFonts();
-  const targets = billTargets();
-  const idx = billStudents.length > 1 ? (parseInt($('billPreviewStudent').value) || 0) : 0;
-  billCanvas = buildBillCanvas(targets[idx] || targets[0]);
-  const img = new Image();
-  img.alt = 'ຕົວຢ່າງບິນ';
-  img.src = billCanvas.toDataURL('image/png');
-  const wrap = $('billPreviewWrap');
+  const wrap = $('billCards');
   wrap.innerHTML = '';
-  wrap.appendChild(img);
+  billTargets().forEach(t => {
+    const card = document.createElement('div');
+    card.className = 'bill-card';
+    wrap.appendChild(card);
+    renderBillCard(card, t);
+  });
 }
 
 function billFileName(toName){
@@ -1821,13 +1895,14 @@ function billFileName(toName){
 function canvasToBlob(c){
   return new Promise(resolve => c.toBlob(resolve, 'image/png'));
 }
-async function buildAllBillFiles(){
+async function billFileFor(target){
   await ensureBillFonts();
+  const blob = await canvasToBlob(buildBillCanvas(target));
+  return new File([blob], billFileName(target.label), { type:'image/png' });
+}
+async function buildAllBillFiles(){
   const files = [];
-  for(const name of billTargets()){
-    const blob = await canvasToBlob(buildBillCanvas(name));
-    files.push(new File([blob], billFileName(name), { type:'image/png' }));
-  }
+  for(const t of billTargets()) files.push(await billFileFor(t));
   return files;
 }
 function rememberBillTo(){
@@ -1836,13 +1911,7 @@ function rememberBillTo(){
   if(place && billStudents.length <= 1 && v && place.billTo !== v){ place.billTo = v; savePlaces(); }
   saveBillProfile();
 }
-
-$('billSaveBtn').onclick = async () => {
-  if(!billPlaceId) return;
-  const btn = $('billSaveBtn');
-  const label = btn.textContent;
-  rememberBillTo();
-  const files = await buildAllBillFiles();
+async function downloadBillFiles(files){
   for(let i = 0; i < files.length; i++){
     const url = URL.createObjectURL(files[i]);
     const a = document.createElement('a');
@@ -1851,20 +1920,26 @@ $('billSaveBtn').onclick = async () => {
     setTimeout(() => URL.revokeObjectURL(url), 8000);
     if(i < files.length - 1) await new Promise(r => setTimeout(r, 600));
   }
-  btn.textContent = files.length > 1 ? `✓ ບັນທຶກ ${files.length} ບິນແລ້ວ (ເບິ່ງໃນ Downloads)` : '✓ ບັນທຶກຮູບແລ້ວ (ເບິ່ງໃນ Downloads)';
-  setTimeout(() => { btn.textContent = label; }, 2500);
-};
+  toast(files.length > 1 ? `✓ ບັນທຶກ ${files.length} ບິນແລ້ວ (ເບິ່ງໃນ Downloads)` : '✓ ບັນທຶກບິນແລ້ວ (ເບິ່ງໃນ Downloads)');
+}
+async function shareBillFiles(files){
+  if(navigator.canShare && navigator.canShare({ files })){
+    try{ await navigator.share({ files, title:'ບິນແຈ້ງຄ່າຮຽນ' }); }
+    catch(e){ if(e.name !== 'AbortError') alert('ແບ່ງປັນບໍ່ສຳເລັດ — ລອງກົດ "ບັນທຶກ" ແທນ'); }
+  } else {
+    alert('ອຸປະກອນນີ້ແບ່ງປັນຮູບໂດຍກົງບໍ່ໄດ້ — ກະລຸນາກົດ "ບັນທຶກ" ແລ້ວສົ່ງຮູບເອງ');
+  }
+}
 
+$('billSaveBtn').onclick = async () => {
+  if(!billPlaceId) return;
+  rememberBillTo();
+  await downloadBillFiles(await buildAllBillFiles());
+};
 $('billShareBtn').onclick = async () => {
   if(!billPlaceId) return;
   rememberBillTo();
-  const files = await buildAllBillFiles();
-  if(navigator.canShare && navigator.canShare({ files })){
-    try{ await navigator.share({ files, title:'ບິນແຈ້ງຄ່າຮຽນ' }); }
-    catch(e){ if(e.name !== 'AbortError') alert('ແບ່ງປັນບໍ່ສຳເລັດ — ລອງກົດ "ບັນທຶກຮູບບິນ" ແທນ'); }
-  } else {
-    alert('ອຸປະກອນນີ້ແບ່ງປັນຮູບໂດຍກົງບໍ່ໄດ້ — ກະລຸນາກົດ "ບັນທຶກຮູບບິນ" ແລ້ວສົ່ງຮູບເອງ');
-  }
+  await shareBillFiles(await buildAllBillFiles());
 };
 
 /* ---------- Auto check-in logic ---------- */
